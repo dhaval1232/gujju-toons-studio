@@ -1,0 +1,9 @@
+{
+  "name": "hf-pariksha",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "npx --yes hyperframes@0.10.72 preview",
+    "render": "npx --yes hyperframes@0.10.72 render"
+  }
+}
