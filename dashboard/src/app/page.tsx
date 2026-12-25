@@ -142,8 +142,13 @@ export default function DashboardPage() {
         <div className="rounded-2xl border border-white/10 bg-white/5 p-6">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="text-lg font-bold text-white">Recent YouTube Shorts</h2>
-            <span className="text-xs text-purple-200/60">{data?.youtube.mode === "demo" ? "Sample Preview" : "Live Data"}</span>
+            <span className="text-xs text-purple-200/60">{data?.youtube.mode === "demo" ? "Sample Preview" : data?.youtube.mode === "error" ? "Error" : "Live Data"}</span>
           </div>
+          {data?.youtube.error && (
+            <p className="mb-3 rounded-lg border border-rose-500/40 bg-rose-500/10 p-3 text-xs text-rose-200">
+              {data.youtube.error}
+            </p>
+          )}
           <div className="space-y-3">
             {(data?.youtube.recentVideos || []).map((v) => (
               <div key={v.id} className="rounded-xl border border-white/10 bg-black/25 p-4">

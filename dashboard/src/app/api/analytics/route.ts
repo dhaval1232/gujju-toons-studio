@@ -50,8 +50,8 @@ function loadLocalStories(): StorySummary[] {
 }
 
 async function fetchYouTubeData() {
-  const apiKey = process.env.YOUTUBE_API_KEY;
-  const channelId = process.env.YOUTUBE_CHANNEL_ID;
+  const apiKey = process.env.YOUTUBE_API_KEY?.trim();
+  const channelId = process.env.YOUTUBE_CHANNEL_ID?.trim();
 
   if (!apiKey || !channelId) {
     return {
@@ -82,19 +82,53 @@ async function fetchYouTubeData() {
   }
 
   try {
+    const channelQuery = channelId.startsWith("@")
+      ? `forHandle=${encodeURIComponent(channelId)}`
+      : `id=${encodeURIComponent(channelId)}`;
+
     const chRes = await fetch(
-      `https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics&id=${encodeURIComponent(channelId)}&key=${encodeURIComponent(apiKey)}`,
+      `https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics,contentDetails&${channelQuery}&key=${encodeURIComponent(apiKey)}`,
       { cache: "no-store" }
     );
     const chJson = await chRes.json();
-    const ch = chJson.items?.[0];
+    if (!chRes.ok || chJson.error) {
+      return {
+        mode: "error" as const,
+        error: chJson.error?.message || `YouTube API HTTP ${chRes.status}`,
+        channelTitle: "Gujju Toons",
+        subscribers: 0,
+        totalViews: 0,
+        videoCount: 0,
+        recentVideos: [],
+      };
+    }
 
-    const searchRes = await fetch(
-      `https://www.googleapis.com/youtube/v3/search?part=snippet&channelId=${encodeURIComponent(channelId)}&order=date&maxResults=5&type=video&key=${encodeURIComponent(apiKey)}`,
-      { cache: "no-store" }
-    );
-    const searchJson = await searchRes.json();
-    const ids = (searchJson.items || []).map((i: { id?: { videoId?: string } }) => i.id?.videoId).filter(Boolean);
+    const ch = chJson.items?.[0];
+    if (!ch) {
+      return {
+        mode: "error" as const,
+        error: `Channel not found for YOUTUBE_CHANNEL_ID=${channelId}`,
+        channelTitle: "Gujju Toons",
+        subscribers: 0,
+        totalViews: 0,
+        videoCount: 0,
+        recentVideos: [],
+      };
+    }
+
+    const uploadsPlaylistId = ch.contentDetails?.relatedPlaylists?.uploads;
+    let ids: string[] = [];
+
+    if (uploadsPlaylistId) {
+      const plRes = await fetch(
+        `https://www.googleapis.com/youtube/v3/playlistItems?part=contentDetails&playlistId=${encodeURIComponent(uploadsPlaylistId)}&maxResults=6&key=${encodeURIComponent(apiKey)}`,
+        { cache: "no-store" }
+      );
+      const plJson = await plRes.json();
+      ids = (plJson.items || [])
+        .map((i: { contentDetails?: { videoId?: string } }) => i.contentDetails?.videoId)
+        .filter(Boolean);
+    }
 
     let recentVideos: VideoItem[] = [];
     if (ids.length > 0) {
@@ -120,10 +154,10 @@ async function fetchYouTubeData() {
 
     return {
       mode: "live" as const,
-      channelTitle: ch?.snippet?.title || "Gujju Toons",
-      subscribers: Number(ch?.statistics?.subscriberCount || 0),
-      totalViews: Number(ch?.statistics?.viewCount || 0),
-      videoCount: Number(ch?.statistics?.videoCount || 0),
+      channelTitle: ch.snippet?.title || "Gujju Toons",
+      subscribers: Number(ch.statistics?.subscriberCount || 0),
+      totalViews: Number(ch.statistics?.viewCount || 0),
+      videoCount: Number(ch.statistics?.videoCount || 0),
       recentVideos,
     };
   } catch (err) {
