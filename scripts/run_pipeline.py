@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""End-to-end Gujju Toons automation: render -> append outro -> publish to YouTube & Instagram."""
+"""End-to-end Gujju Toons automation: read story SEO -> render -> append outro -> publish."""
 
 import argparse
 import json
@@ -16,23 +16,22 @@ def run(cmd: list[str]) -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Run full Gujju Toons video + publish pipeline.")
+    parser = argparse.ArgumentParser(description="Run Gujju Toons SEO-optimized video publish pipeline.")
+    parser.add_argument("--story", type=Path, default=ROOT / "stories/vikram_betal.json", help="Story JSON with SEO block")
     parser.add_argument("--video", type=Path, default=ROOT / "output/vikram_betal_with_outro.mp4")
-    parser.add_argument("--title", default="વિક્રમ અને વેતાળ: સાચો મિત્ર કોણ? | Gujju Toons")
-    parser.add_argument(
-        "--caption",
-        default=(
-            "વિક્રમ અને વેતાળ: સાચો મિત્ર કોણ? 👑👻\n"
-            "વાર્તાનો બોધ: સાચા મિત્રની ઓળખ મુશ્કેલીના સમયમાં થાય છે.\n\n"
-            "દરરોજ નવી ગુજરાતી વાર્તાઓ માટે Follow કરો @GujjuToons! ❤️\n"
-            "#GujjuToons #VikramBetal #GujaratiStory #GujaratiReels #Shorts #MoralStory"
-        ),
-    )
     parser.add_argument("--render-vikram", action="store_true", help="Re-render Vikram-Betal before publishing")
     parser.add_argument("--youtube", action="store_true", help="Publish to YouTube Shorts")
     parser.add_argument("--instagram", action="store_true", help="Publish to Instagram Reels")
+    parser.add_argument("--privacy", default="public", choices=["public", "unlisted", "private"])
     parser.add_argument("--dry-run", action="store_true", help="Test pipeline without actual upload")
     args = parser.parse_args()
+
+    story = json.loads(args.story.read_text(encoding="utf-8"))
+    seo = story.get("seo", {})
+    title = seo.get("youtubeTitle", f"{story.get('title', 'Gujju Toons')} | Gujju Toons #Shorts")
+    yt_desc = seo.get("youtubeDescription", title)
+    ig_cap = seo.get("instagramCaption", title)
+    tags = ",".join(seo.get("youtubeTags", ["GujjuToons", "GujaratiStory", "Shorts"]))
 
     if args.render_vikram:
         run(["python3", str(ROOT / "scripts/generate_vikram_audio.py")])
@@ -49,8 +48,11 @@ def main() -> None:
     pub_cmd = [
         "python3", str(ROOT / "scripts/publish.py"),
         str(args.video),
-        "--title", args.title,
-        "--caption", args.caption,
+        "--title", title,
+        "--youtube-description", yt_desc,
+        "--instagram-caption", ig_cap,
+        "--tags", tags,
+        "--privacy", args.privacy,
     ]
     if args.youtube:
         pub_cmd.append("--youtube")

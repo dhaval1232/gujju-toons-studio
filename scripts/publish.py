@@ -177,7 +177,9 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Publish a Gujju Toons 9:16 video to YouTube & Instagram.")
     parser.add_argument("video", type=Path, help="Path to MP4 file")
     parser.add_argument("--title", required=True, help="Video title (YouTube)")
-    parser.add_argument("--caption", default="", help="Caption / description")
+    parser.add_argument("--caption", default="", help="Fallback caption / description")
+    parser.add_argument("--youtube-description", default="", help="Dedicated YouTube SEO description")
+    parser.add_argument("--instagram-caption", default="", help="Dedicated Instagram Reels caption")
     parser.add_argument("--tags", default="GujjuToons,GujaratiStory,Shorts,Reels", help="Comma-separated tags")
     parser.add_argument("--privacy", default="public", choices=["public", "unlisted", "private"])
     parser.add_argument("--youtube", action="store_true", help="Upload to YouTube Shorts")
@@ -192,13 +194,14 @@ def main() -> None:
         args.youtube = True
         args.instagram = True
 
-    caption = args.caption or f"{args.title}\n\n#GujjuToons #GujaratiStory #GujaratiReels #Shorts"
+    yt_desc = args.youtube_description or args.caption or f"{args.title}\n\n#GujjuToons #GujaratiStory #Shorts"
+    ig_cap = args.instagram_caption or args.caption or f"{args.title}\n\n#GujjuToons #GujaratiStory #GujaratiReels"
     tags = [t.strip() for t in args.tags.split(",") if t.strip()]
 
     if args.youtube:
-        publish_youtube(args.video, args.title, caption, tags, privacy=args.privacy, dry_run=args.dry_run)
+        publish_youtube(args.video, args.title, yt_desc, tags, privacy=args.privacy, dry_run=args.dry_run)
     if args.instagram:
-        publish_instagram(args.video, caption, dry_run=args.dry_run)
+        publish_instagram(args.video, ig_cap, dry_run=args.dry_run)
 
 
 if __name__ == "__main__":
