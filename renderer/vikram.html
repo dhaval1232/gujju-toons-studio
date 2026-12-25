@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+  <meta charset="UTF-8" />
+  <title>Vikram & Betal Renderer</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: #000; overflow: hidden; }
+    canvas { display: block; width: 1080px; height: 1920px; }
+  </style>
+</head>
+<body>
+  <canvas id="c" width="1080" height="1920"></canvas>
+  <script>
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    const W = 1080, H = 1920;
+    let DATA = null;
+
+    function mulberry32(a) {
+      return function() {
+        let t = a += 0x6D2B79F5;
+        t = Math.imul(t ^ t >>> 15, t | 1);
+        t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+        return ((t ^ t >>> 14) >>> 0) / 4294967296;
+      };
+    }
+
+    const rand = mulberry32(777);
+    const STARS = Array.from({ length: 100 }, () => ({
+      x: rand() * W, y: rand() * H * 0.58,
+      r: 1 + rand() * 2.4, phase: rand() * Math.PI * 2, speed: 0.7 + rand() * 2.0
+    }));
+    const WISPS = Array.from({ length: 55 }, () => ({
+      x: rand() * W, y: rand() * H, r: 2 + rand() * 5,
+      vy: 15 + rand() * 32, vx: (rand() - 0.5) * 20, phase: rand() * Math.PI * 2
+    }));
+
+    function drawBg(c1, c2, c3) {
+      const g = ctx.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, c1);
+      g.addColorStop(0.55, c2);
+      g.addColorStop(1, c3);
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    function drawStars(t, op = 1) {
+      ctx.save();
+      for (const s of STARS) {
+        const a = (0.3 + 0.7 * (0.5 + 0.5 * Math.sin(t * s.speed + s.phase))) * op;
+        ctx.fillStyle = `rgba(220, 235, 255, ${a.toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function drawMoon(cx, cy, r, t) {
+      ctx.save();
+      const halo = ctx.createRadialGradient(cx, cy, r * 0.6, cx, cy, r * 2.8);
+      halo.addColorStop(0, 'rgba(200, 225, 255, 0.45)');
+      halo.addColorStop(0.5, 'rgba(120, 170, 240, 0.14)');
+      halo.addColorStop(1, 'rgba(80, 120, 200, 0)');
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r * 2.8, 0, Math.PI * 2);
+      ctx.fill();
+
+      const mg = ctx.createRadialGradient(cx - r * 0.2, cy - r * 0.2, r * 0.1, cx, cy, r);
+      mg.addColorStop(0, '#f4f8ff');
+      mg.addColorStop(1, '#b8d0f0');
+      ctx.fillStyle = mg;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawWisps(t, rgb = '120, 210, 255') {
+      ctx.save();
+      for (const w of WISPS) {
+        const px = ((w.x + Math.sin(t + w.phase) * 30 + t * w.vx) % W + W) % W;
+        const py = ((w.y - t * w.vy) % H + H) % H;
+        const a = 0.2 + 0.4 * (0.5 + 0.5 * Math.sin(t * 2 + w.phase));
+        ctx.fillStyle = `rgba(${rgb}, ${a.toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(px, py, w.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function drawTree(x, baseY, scale, flip = 1) {
+      ctx.save();
+      ctx.translate(x, baseY);
+      ctx.scale(scale * flip, scale);
+      ctx.fillStyle = '#0d111a';
+      // Trunk
+      ctx.beginPath();
+      ctx.moveTo(-45, 0);
+      ctx.quadraticCurveTo(-30, -280, -20, -520);
+      ctx.lineTo(25, -520);
+      ctx.quadraticCurveTo(35, -280, 50, 0);
+      ctx.closePath();
+      ctx.fill();
+      // Main branch extending right
+      ctx.beginPath();
+      ctx.moveTo(0, -450);
+      ctx.quadraticCurveTo(130, -500, 260, -430);
+      ctx.lineTo(250, -405);
+      ctx.quadraticCurveTo(125, -460, 0, -410);
+      ctx.closePath();
+      ctx.fill();
+      // Canopy
+      ctx.fillStyle = '#111927';
+      for (const [cx, cy, cr] of [[-50, -550, 120], [80, -570, 130], [210, -490, 105], [0, -640, 110]]) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, cr, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function drawVikram(x, y, scale, t, opts = {}) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(scale, scale);
+
+      const walk = opts.walking ? Math.sin(t * 5.5) : 0;
+      const bob = opts.walking ? Math.abs(Math.sin(t * 5.5)) * -6 : Math.sin(t * 2) * 2;
+      ctx.translate(0, bob);
+
+      // Legs
+      for (const side of [-1, 1]) {
+        ctx.save();
+        ctx.translate(side * 12, 48);
+        ctx.rotate(walk * 0.35 * side);
+        ctx.strokeStyle = '#2d1e2f';
+        ctx.lineWidth = 16;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(0, 74);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Royal Red Tunic
+      ctx.fillStyle = '#b71c1c';
+      ctx.beginPath();
+      ctx.roundRect(-28, -28, 56, 84, 14);
+      ctx.fill();
+      // Gold sash
+      ctx.fillStyle = '#ffb300';
+      ctx.fillRect(-26, 20, 52, 12);
+
+      // Left arm + Sword
+      ctx.save();
+      ctx.translate(28, -16);
+      ctx.rotate(opts.swordUp ? -1.1 : -0.45 + walk * 0.25);
+      ctx.strokeStyle = '#b71c1c';
+      ctx.lineWidth = 13;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(14, 46);
+      ctx.stroke();
+      // Sword blade
+      ctx.strokeStyle = '#e0e7ff';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(14, 46);
+      ctx.lineTo(68, -18);
+      ctx.stroke();
+      ctx.strokeStyle = '#ffd54f';
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.moveTo(6, 38);
+      ctx.lineTo(22, 54);
+      ctx.stroke();
+      ctx.restore();
+
+      // Right arm
+      ctx.save();
+      ctx.translate(-28, -16);
+      ctx.rotate(walk * -0.3);
+      ctx.strokeStyle = '#b71c1c';
+      ctx.lineWidth = 13;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(-10, 48);
+      ctx.stroke();
+      ctx.restore();
+
+      // Head
+      ctx.fillStyle = '#e09f70';
+      ctx.beginPath();
+      ctx.arc(0, -56, 27, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Mustache
+      ctx.strokeStyle = '#1a120e';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(-12, -45);
+      ctx.quadraticCurveTo(0, -50, 12, -45);
+      ctx.stroke();
+
+      // Eyes
+      ctx.fillStyle = '#111';
+      ctx.beginPath();
+      ctx.arc(-9, -58, 3.2, 0, Math.PI * 2);
+      ctx.arc(9, -58, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Royal Golden Crown
+      ctx.fillStyle = '#ffd54f';
+      ctx.beginPath();
+      ctx.moveTo(-26, -74);
+      ctx.lineTo(-22, -98);
+      ctx.lineTo(-10, -84);
+      ctx.lineTo(0, -104);
+      ctx.lineTo(10, -84);
+      ctx.lineTo(22, -98);
+      ctx.lineTo(26, -74);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function drawBetal(x, y, scale, t, opts = {}) {
+      ctx.save();
+      ctx.translate(x, y);
+      if (opts.upsideDown) ctx.scale(scale, -scale);
+      else ctx.scale(scale, scale);
+
+      const floatY = Math.sin(t * 3.5) * 6;
+      ctx.translate(0, floatY);
+
+      // Eerie ghostly aura
+      const aura = ctx.createRadialGradient(0, -20, 10, 0, -20, 110);
+      aura.addColorStop(0, 'rgba(0, 229, 255, 0.35)');
+      aura.addColorStop(1, 'rgba(0, 229, 255, 0)');
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(0, -20, 110, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Ghostly blue-gray body
+      ctx.fillStyle = '#455a64';
+      ctx.beginPath();
+      ctx.moveTo(-24, -24);
+      ctx.lineTo(24, -24);
+      ctx.lineTo(32, 55);
+      ctx.lineTo(0, 42);
+      ctx.lineTo(-32, 55);
+      ctx.closePath();
+      ctx.fill();
+
+      // Arms
+      for (const side of [-1, 1]) {
+        ctx.strokeStyle = '#607d8b';
+        ctx.lineWidth = 10;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(side * 22, -16);
+        ctx.lineTo(side * 44, -36 + Math.sin(t * 5 + side) * 8);
+        ctx.stroke();
+      }
+
+      // Head
+      ctx.fillStyle = '#90a4ae';
+      ctx.beginPath();
+      ctx.arc(0, -52, 24, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Pointed ears
+      ctx.beginPath();
+      ctx.moveTo(-22, -55); ctx.lineTo(-35, -66); ctx.lineTo(-20, -45);
+      ctx.moveTo(22, -55); ctx.lineTo(35, -66); ctx.lineTo(20, -45);
+      ctx.fill();
+
+      // Glowing Cyan Eyes
+      ctx.fillStyle = '#00e5ff';
+      ctx.shadowColor = '#00e5ff';
+      ctx.shadowBlur = 12;
+      ctx.beginPath();
+      ctx.arc(-9, -55, 4.5, 0, Math.PI * 2);
+      ctx.arc(9, -55, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      // Mischievous grin
+      ctx.strokeStyle = '#102027';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(0, -46, 10, 0.1 * Math.PI, 0.9 * Math.PI);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    function drawPerson(x, y, scale, t, color, opts = {}) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(scale, scale);
+      const walk = opts.walking ? Math.sin(t * 5 + (opts.phase || 0)) : 0;
+
+      for (const side of [-1, 1]) {
+        ctx.save();
+        ctx.translate(side * 10, 44);
+        ctx.rotate(walk * 0.35 * side);
+        ctx.strokeStyle = '#263238';
+        ctx.lineWidth = 13;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(0, 0); ctx.lineTo(0, 68);
+        ctx.stroke();
+        ctx.restore();
+      }
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.roundRect(-22, -26, 44, 76, 12);
+      ctx.fill();
+
+      for (const side of [-1, 1]) {
+        ctx.save();
+        ctx.translate(side * 22, -16);
+        ctx.rotate(opts.raiseArm ? -0.9 * side : walk * 0.35 * -side);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 11;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(0, 0); ctx.lineTo(side * 10, 44);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      ctx.fillStyle = '#e6a87c';
+      ctx.beginPath();
+      ctx.arc(0, -52, 24, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#1c1410';
+      ctx.beginPath();
+      ctx.arc(0, -58, 25, Math.PI, 0);
+      ctx.fill();
+
+      if (opts.crown) {
+        ctx.fillStyle = '#ffd54f';
+        ctx.beginPath();
+        ctx.moveTo(-18, -72); ctx.lineTo(-10, -90); ctx.lineTo(0, -76);
+        ctx.lineTo(10, -90); ctx.lineTo(18, -72); ctx.closePath(); ctx.fill();
+      }
+      ctx.fillStyle = '#111';
+      ctx.beginPath();
+      ctx.arc(-8, -54, 3, 0, Math.PI * 2);
+      ctx.arc(8, -54, 3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawLion(x, y, scale, t) {
+      ctx.save();
+      ctx.translate(x, y + Math.sin(t * 6) * 4);
+      ctx.scale(scale, scale);
+
+      // Body
+      ctx.fillStyle = '#d9822b';
+      ctx.beginPath();
+      ctx.ellipse(25, 10, 58, 34, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Legs
+      ctx.strokeStyle = '#c4711d';
+      ctx.lineWidth = 14;
+      ctx.lineCap = 'round';
+      for (const lx of [-15, 5, 45, 65]) {
+        ctx.beginPath();
+        ctx.moveTo(lx, 28);
+        ctx.lineTo(lx + Math.sin(t * 6 + lx) * 8, 68);
+        ctx.stroke();
+      }
+
+      // Mane
+      ctx.fillStyle = '#6d3209';
+      ctx.beginPath();
+      ctx.arc(-28, -12, 42, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Face
+      ctx.fillStyle = '#e09138';
+      ctx.beginPath();
+      ctx.arc(-32, -12, 26, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Eyes & Nose
+      ctx.fillStyle = '#fff';
+      ctx.beginPath();
+      ctx.arc(-40, -18, 4.5, 0, Math.PI * 2);
+      ctx.arc(-24, -18, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#222';
+      ctx.beginPath();
+      ctx.arc(-40, -18, 2.2, 0, Math.PI * 2);
+      ctx.arc(-24, -18, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(-32, -9, 5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function drawSubtitle(line, alpha) {
+      if (!line || alpha <= 0.01) return;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+
+      // Speaker Pill
+      const speakerColors = {
+        narrator: '#ffd54f',
+        betal: '#00e5ff',
+        vikram: '#ff7043',
+        ajay: '#66bb6a',
+        vijay: '#42a5f5'
+      };
+      const accent = speakerColors[line.speaker] || '#ffd54f';
+
+      ctx.font = 'bold 34px "Kohinoor Gujarati", "Noto Sans Gujarati", sans-serif';
+      const labelW = ctx.measureText(line.speakerLabel).width + 48;
+      const pillX = (W - labelW) / 2;
+
+      const subFont = 'bold 38px "Kohinoor Gujarati", "Noto Sans Gujarati", sans-serif';
+      ctx.font = subFont;
+      const maxW = 870;
+      const words = line.text.split(' ');
+      const rows = [];
+      let cur = '';
+      for (const w of words) {
+        const test = cur ? cur + ' ' + w : w;
+        if (ctx.measureText(test).width > maxW && cur) {
+          rows.push(cur);
+          cur = w;
+        } else cur = test;
+      }
+      if (cur) rows.push(cur);
+
+      const lineH = 54;
+      const padX = 40, padY = 24;
+      const boxH = rows.length * lineH + padY * 2;
+      const boxW = Math.min(960, Math.max(...rows.map(r => ctx.measureText(r).width)) + padX * 2);
+      const bx = (W - boxW) / 2;
+      const by = 1580 - boxH / 2;
+
+      // Pill above subtitle box
+      ctx.fillStyle = accent;
+      ctx.beginPath();
+      ctx.roundRect(pillX, by - 46, labelW, 42, 21);
+      ctx.fill();
+      ctx.fillStyle = '#0d0d0d';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = 'bold 28px "Kohinoor Gujarati", "Noto Sans Gujarati", sans-serif';
+      ctx.fillText(line.speakerLabel, W / 2, by - 25);
+
+      // Subtitle box
+      ctx.fillStyle = 'rgba(10, 12, 20, 0.88)';
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(bx, by, boxW, boxH, 22);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.font = subFont;
+      rows.forEach((row, ri) => {
+        const ly = by + padY + lineH * (ri + 0.5);
+        const tw = ctx.measureText(row).width;
+        let cx = (W - tw) / 2;
+        const toks = row.split(' ');
+        toks.forEach((tok, ti) => {
+          const clean = tok.replace(/[.,!?]/g, '');
+          const isHL = line.highlights && line.highlights.some(h => h.includes(clean) && clean.length >= 2);
+          ctx.fillStyle = isHL ? accent : '#f5f7fa';
+          ctx.textAlign = 'left';
+          const piece = tok + (ti < toks.length - 1 ? ' ' : '');
+          ctx.fillText(piece, cx, ly);
+          cx += ctx.measureText(piece).width;
+        });
+      });
+
+      ctx.restore();
+    }
+
+    function drawTitleHeader(t) {
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.font = 'bold 36px "Kohinoor Gujarati", "Noto Sans Gujarati", sans-serif';
+      ctx.fillStyle = '#00e5ff';
+      ctx.fillText(DATA.subtitle, W / 2, 130);
+      ctx.font = 'bold 52px "Kohinoor Gujarati", "Noto Sans Gujarati", sans-serif';
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(DATA.title, W / 2, 200);
+      ctx.restore();
+    }
+
+    window.initStory = function(data) { DATA = data; };
+
+    window.renderAt = function(t) {
+      if (!DATA) return;
+      ctx.clearRect(0, 0, W, H);
+
+      const line = DATA.lines.find(l => t >= l.start && t <= l.end + 0.45) || DATA.lines[DATA.lines.length - 1];
+      const scene = line.scene;
+      const isEndingHold = t > DATA.lines[DATA.lines.length - 1].end;
+
+      if (scene === 1) {
+        drawBg('#060919', '#101d38', '#090f1d');
+        drawStars(t);
+        drawMoon(780, 420, 110, t);
+        drawTree(150, 1460, 1.35, 1);
+        drawTree(960, 1460, 1.15, -1);
+        // Betal hanging upside down on left branch
+        drawBetal(430, 910, 1.4, t, { upsideDown: true });
+        // Vikram walking with sword
+        const vx = Math.min(640, 460 + t * 18);
+        drawVikram(vx, 1260, 1.65, t, { walking: line.index === 0, swordUp: line.index === 2 });
+        drawWisps(t, '100, 220, 255');
+        drawTitleHeader(t);
+      } else if (scene === 2) {
+        drawBg('#070b1a', '#162447', '#0a0f1f');
+        drawStars(t);
+        drawMoon(280, 380, 100, t);
+        // Ground
+        ctx.fillStyle = '#0c1220';
+        ctx.fillRect(0, 1340, W, 580);
+        // Vikram walking with Betal on shoulder
+        const walkX = 360 + ((t - line.start) / (line.end - line.start + 0.1)) * 320;
+        drawVikram(walkX, 1240, 1.8, t, { walking: true });
+        drawBetal(walkX - 45, 1110, 1.05, t, { upsideDown: false });
+        drawWisps(t, '130, 220, 255');
+      } else if (scene === 3) {
+        drawBg('#102818', '#1b4332', '#0b1d13');
+        drawStars(t, 0.35);
+        // Ground
+        ctx.fillStyle = '#14291b';
+        ctx.fillRect(0, 1330, W, 590);
+        drawTree(170, 1380, 1.25, 1);
+
+        const idx = line.index;
+        if (idx === 4) {
+          // Prince, Ajay, Vijay + Lion approaching
+          drawPerson(290, 1240, 1.45, t, '#ffca28', { crown: true });
+          drawPerson(430, 1245, 1.4, t, '#66bb6a', {});
+          drawPerson(560, 1245, 1.4, t, '#42a5f5', {});
+          const lx = Math.max(760, 960 - (t - line.start) * 45);
+          drawLion(lx, 1270, 1.5, t);
+        } else if (idx === 5 || idx === 6) {
+          // Ajay climbs up the tree!
+          const ajayY = idx === 5 ? 1245 : Math.max(820, 1245 - (t - line.start) * 160);
+          const ajayX = idx === 5 ? 430 : 280;
+          drawPerson(ajayX, ajayY, 1.35, t, '#66bb6a', { raiseArm: idx === 5 });
+          drawPerson(450, 1245, 1.45, t, '#ffca28', { crown: true });
+          drawPerson(570, 1245, 1.4, t, '#42a5f5', {});
+          drawLion(800, 1270, 1.55, t);
+        } else {
+          // Vijay takes Prince's hand to safety!
+          drawPerson(280, 820, 1.35, t, '#66bb6a', {});
+          const moveX = idx === 8 ? 140 : 0;
+          drawPerson(520 + moveX, 1245, 1.45, t, '#ffca28', { crown: true, walking: idx === 8 });
+          drawPerson(640 + moveX, 1245, 1.4, t, '#42a5f5', { raiseArm: true, walking: idx === 8 });
+          drawLion(240, 1280, 1.35, t);
+        }
+        drawWisps(t, '255, 225, 130');
+      } else if (scene === 4) {
+        drawBg('#090d1f', '#1b2845', '#0b1021');
+        drawStars(t);
+        drawMoon(540, 420, 120, t);
+        // Split confrontation
+        drawBetal(320, 1020, 2.1, t, {});
+        drawVikram(760, 1140, 2.0, t, { swordUp: line.speaker === 'vikram' });
+        drawWisps(t, '100, 225, 255');
+      } else if (scene === 5) {
+        drawBg('#060919', '#12203f', '#090e1c');
+        drawStars(t);
+        drawMoon(780, 400, 110, t);
+        drawTree(160, 1460, 1.35, 1);
+        const flyP = Math.min(1, (t - line.start) / 2.5);
+        const bx = line.index === 11 ? 620 - flyP * 200 : 420;
+        const by = line.index === 11 ? 1050 - flyP * 220 : 830;
+        drawBetal(bx, by, 1.45, t, { upsideDown: flyP > 0.7 || line.index === 12 });
+        drawVikram(680, 1250, 1.7, t, { swordUp: true });
+        drawWisps(t, '100, 220, 255');
+      } else {
+        // Scene 6: Ending & Moral Card
+        drawBg('#080b18', '#1c1836', '#0a0814');
+        drawStars(t);
+        drawMoon(540, 420, 110, t);
+        drawWisps(t, '255, 215, 110');
+
+        // Moral Card
+        ctx.save();
+        ctx.fillStyle = 'rgba(15, 16, 30, 0.88)';
+        ctx.strokeStyle = '#ffd54f';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.roundRect(90, 620, 900, 480, 32);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.textAlign = 'center';
+        ctx.font = 'bold 44px "Kohinoor Gujarati", "Noto Sans Gujarati", sans-serif';
+        ctx.fillStyle = '#00e5ff';
+        ctx.fillText(DATA.endingTitle, W / 2, 720);
+
+        ctx.font = 'bold 46px "Kohinoor Gujarati", "Noto Sans Gujarati", sans-serif';
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText('સાચા મિત્રની ઓળખ', W / 2, 830);
+        ctx.fillText('મુશ્કેલીના સમયમાં થાય છે.', W / 2, 900);
+
+        ctx.font = 'bold 34px "Kohinoor Gujarati", "Noto Sans Gujarati", sans-serif';
+        ctx.fillStyle = '#ffd54f';
+        ctx.fillText(DATA.endingCta, W / 2, 1020);
+        ctx.restore();
+      }
+
+      if (!isEndingHold) {
+        drawSubtitle(line, 1);
+      }
+
+      if (t < 0.4) {
+        ctx.fillStyle = `rgba(0,0,0,${(1 - t / 0.4).toFixed(3)})`;
+        ctx.fillRect(0, 0, W, H);
+      } else if (t > DATA.totalDuration - 0.8) {
+        ctx.fillStyle = `rgba(0,0,0,${((t - (DATA.totalDuration - 0.8)) / 0.8).toFixed(3)})`;
+        ctx.fillRect(0, 0, W, H);
+      }
+    };
+  </script>
+</body>
+</html>

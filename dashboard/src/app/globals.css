@@ -1,0 +1,7 @@
+@import "tailwindcss";
+
+body {
+  background: #0d071b;
+  color: #f5f3ff;
+  font-family: system-ui, -apple-system, "Noto Sans Gujarati", sans-serif;
+}

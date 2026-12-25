@@ -1,0 +1,86 @@
+{
+  "title": "માના દરબારમાં એક ચમત્કાર",
+  "subtitle": "અંબાજી મંદિર",
+  "width": 1080,
+  "height": 1920,
+  "fps": 30,
+  "totalDuration": 60,
+  "voice": "gu-IN-NiranjanNeural",
+  "endingText": [
+    "મા અંબા સૌના જીવનમાં",
+    "સુખ, શાંતિ અને સમૃદ્ધિ આપે.",
+    "જય અંબે મા."
+  ],
+  "scenes": [
+    {
+      "id": "scene_01",
+      "image": "assets/scenes/scene_01.png",
+      "start": 0,
+      "end": 5,
+      "motion": "zoom_in",
+      "effect": "sunrise_rays",
+      "voiceover": "ગુજરાતની પવિત્ર ધરતી પર બિરાજમાન છે મા અંબા.",
+      "highlights": ["પવિત્ર ધરતી", "મા અંબા"]
+    },
+    {
+      "id": "scene_02",
+      "image": "assets/scenes/scene_02.png",
+      "start": 5,
+      "end": 12,
+      "motion": "pan_right",
+      "effect": "dust_particles",
+      "voiceover": "એક નાનકડી બાળકી મનમાં એક આશા લઈને માના દરબારમાં પહોંચી.",
+      "highlights": ["નાનકડી બાળકી", "માના દરબારમાં"]
+    },
+    {
+      "id": "scene_03",
+      "image": "assets/scenes/scene_03.png",
+      "start": 12,
+      "end": 20,
+      "motion": "zoom_in",
+      "effect": "diya_glow",
+      "voiceover": "તેના હાથમાં ફૂલ હતાં અને હૃદયમાં અતૂટ શ્રદ્ધા હતી.",
+      "highlights": ["ફૂલ", "અતૂટ શ્રદ્ધા"]
+    },
+    {
+      "id": "scene_04",
+      "image": "assets/scenes/scene_04.png",
+      "start": 20,
+      "end": 30,
+      "motion": "zoom_in_slow",
+      "effect": "warm_aura",
+      "voiceover": "હે મા, મારા પરિવારને હંમેશાં ખુશ રાખજે.",
+      "highlights": ["હે મા", "ખુશ રાખજે"]
+    },
+    {
+      "id": "scene_05",
+      "image": "assets/scenes/scene_05.png",
+      "start": 30,
+      "end": 40,
+      "motion": "zoom_out",
+      "effect": "yantra_divine",
+      "voiceover": "માના દરબારમાં તેને એવી શાંતિ મળી કે તેના મનનો બધો ડર દૂર થઈ ગયો.",
+      "highlights": ["શાંતિ", "ડર દૂર"]
+    },
+    {
+      "id": "scene_06",
+      "image": "assets/scenes/scene_06.png",
+      "start": 40,
+      "end": 50,
+      "motion": "pan_up",
+      "effect": "aarti_sparks",
+      "voiceover": "જ્યાં શ્રદ્ધા હોય, ત્યાં માના આશીર્વાદનો અનુભવ થાય છે.",
+      "highlights": ["શ્રદ્ધા", "માના આશીર્વાદનો"]
+    },
+    {
+      "id": "scene_07",
+      "image": "assets/scenes/scene_07.png",
+      "start": 50,
+      "end": 55,
+      "motion": "zoom_out",
+      "effect": "sunrise_rays",
+      "voiceover": "બોલો અંબે માત કી જય!",
+      "highlights": ["અંબે માત કી જય!"]
+    }
+  ]
+}

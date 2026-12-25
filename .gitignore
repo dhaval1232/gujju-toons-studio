@@ -1,0 +1,22 @@
+# Heavy media & build artifacts
+build/
+output/*.mp4
+*.mp4
+*.wav
+*.mp3
+
+# Credentials & secrets
+config/youtube_client_secret.json
+config/youtube_token.json
+config/instagram.json
+.env
+.env*.local
+
+# Node / Next.js
+dashboard/node_modules/
+dashboard/.next/
+dashboard/out/
+node_modules/
+.DS_Store
+__pycache__/
+*.pyc
