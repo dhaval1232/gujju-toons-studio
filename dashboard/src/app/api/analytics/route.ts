@@ -152,11 +152,14 @@ async function fetchYouTubeData() {
       }));
     }
 
+    const channelViews = Number(ch.statistics?.viewCount || 0);
+    const sumRecentViews = recentVideos.reduce((sum, v) => sum + v.views, 0);
+
     return {
       mode: "live" as const,
       channelTitle: ch.snippet?.title || "Gujju Toons",
       subscribers: Number(ch.statistics?.subscriberCount || 0),
-      totalViews: Number(ch.statistics?.viewCount || 0),
+      totalViews: Math.max(channelViews, sumRecentViews),
       videoCount: Number(ch.statistics?.videoCount || 0),
       recentVideos,
     };
