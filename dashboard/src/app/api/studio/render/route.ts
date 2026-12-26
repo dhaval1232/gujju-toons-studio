@@ -8,6 +8,17 @@ const execFileAsync = promisify(execFile);
 
 export async function POST(req: Request) {
   try {
+    if (process.env.VERCEL === "1") {
+      return NextResponse.json(
+        {
+          ok: false,
+          error:
+            "MP4 rendering requires Python, FFmpeg & Remotion on your local Mac Studio (http://localhost:3000). On Vercel you can generate & edit scenes, then run locally to render the MP4.",
+        },
+        { status: 400 }
+      );
+    }
+
     const body = await req.json();
     const { spec, mode = "full", sceneId } = body as {
       spec: Record<string, unknown>;
