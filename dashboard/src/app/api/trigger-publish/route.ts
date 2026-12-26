@@ -1,13 +1,61 @@
 import { NextRequest, NextResponse } from "next/server";
+import fs from "node:fs";
+import path from "node:path";
 
 export const dynamic = "force-dynamic";
+
+function getStoryTitle(storyRelPath: string): string {
+  const fileName = path.basename(storyRelPath);
+  const candidates = [
+    path.resolve(process.cwd(), "..", "stories", fileName),
+    path.resolve(process.cwd(), "stories", fileName),
+  ];
+  const full = candidates.find((p) => fs.existsSync(p));
+  if (!full) return fileName;
+  try {
+    const raw = JSON.parse(fs.readFileSync(full, "utf-8"));
+    return raw.title || fileName;
+  } catch {
+    return fileName;
+  }
+}
+
+async function isAlreadyOnYouTube(storyTitle: string): Promise<boolean> {
+  const apiKey = process.env.YOUTUBE_API_KEY?.trim();
+  const channelId = process.env.YOUTUBE_CHANNEL_ID?.trim();
+  if (!apiKey || !channelId || !storyTitle) return false;
+
+  try {
+    const q = channelId.startsWith("@")
+      ? `forHandle=${encodeURIComponent(channelId)}`
+      : `id=${encodeURIComponent(channelId)}`;
+    const chRes = await fetch(
+      `https://www.googleapis.com/youtube/v3/channels?part=contentDetails&${q}&key=${encodeURIComponent(apiKey)}`,
+      { cache: "no-store" }
+    );
+    const chJson = await chRes.json();
+    const uploadsId = chJson.items?.[0]?.contentDetails?.relatedPlaylists?.uploads;
+    if (!uploadsId) return false;
+
+    const plRes = await fetch(
+      `https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&playlistId=${encodeURIComponent(uploadsId)}&maxResults=25&key=${encodeURIComponent(apiKey)}`,
+      { cache: "no-store" }
+    );
+    const plJson = await plRes.json();
+    const normTarget = storyTitle.replace(/[|•#]/g, " ").trim().slice(0, 18);
+    return (plJson.items || []).some((item: { snippet?: { title?: string } }) =>
+      (item.snippet?.title || "").includes(normTarget)
+    );
+  } catch {
+    return false;
+  }
+}
 
 async function handleTrigger(req: NextRequest) {
   const githubPat = process.env.GITHUB_PAT?.trim();
   const repo = process.env.GITHUB_REPO?.trim() || "dhaval1232/gujju-toons-studio";
   const cronSecret = process.env.CRON_SECRET?.trim();
 
-  // Optional protection for Vercel Cron / external calls
   if (cronSecret) {
     const authHeader = req.headers.get("authorization");
     if (authHeader && authHeader !== `Bearer ${cronSecret}`) {
@@ -17,10 +65,7 @@ async function handleTrigger(req: NextRequest) {
 
   if (!githubPat) {
     return NextResponse.json(
-      {
-        error: "GITHUB_PAT is not configured in Vercel Environment Variables.",
-        hint: "Add a GitHub Personal Access Token (workflow scope) as GITHUB_PAT in Vercel.",
-      },
+      { error: "GITHUB_PAT is not configured in Vercel Environment Variables." },
       { status: 400 }
     );
   }
@@ -34,7 +79,19 @@ async function handleTrigger(req: NextRequest) {
       if (body?.story) story = body.story;
       if (body?.target) target = body.target;
     } catch {
-      // Allow empty POST body
+      // Allow empty POST
+    }
+  }
+
+  // Prevent duplicate YouTube uploads
+  if (target === "youtube") {
+    const storyTitle = getStoryTitle(story);
+    const exists = await isAlreadyOnYouTube(storyTitle);
+    if (exists) {
+      return NextResponse.json(
+        { ok: false, skipped: true, error: `"${storyTitle}" પહેલેથી YouTube પર Public છે — ફરી upload નહીં થાય.` },
+        { status: 409 }
+      );
     }
   }
 
@@ -48,10 +105,7 @@ async function handleTrigger(req: NextRequest) {
         "X-GitHub-Api-Version": "2022-11-28",
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({
-        ref: "main",
-        inputs: { story, target },
-      }),
+      body: JSON.stringify({ ref: "main", inputs: { story, target } }),
     }
   );
 

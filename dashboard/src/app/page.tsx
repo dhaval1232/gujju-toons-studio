@@ -15,6 +15,7 @@ interface VideoItem {
 interface StoryItem {
   file: string;
   title: string;
+  youtubeTitle?: string;
   subtitle: string;
   durationSec?: number;
   linesCount: number;
@@ -302,25 +303,37 @@ export default function DashboardPage() {
             </p>
           )}
           <div className="space-y-3">
-            {(data?.stories || []).map((s) => (
-              <div
-                key={s.file}
-                className="flex flex-col justify-between gap-3 rounded-xl border border-white/10 bg-black/25 px-4 py-3 sm:flex-row sm:items-center"
-              >
-                <div>
-                  <p className="font-semibold text-white">{s.title}</p>
-                  <p className="text-xs text-purple-200/70">
-                    {s.file} • {s.linesCount} scenes
-                  </p>
-                </div>
-                <button
-                  onClick={() => triggerCloudPublish(s.file, "youtube")}
-                  className="shrink-0 rounded-xl border border-emerald-400/40 bg-emerald-500/20 px-3.5 py-1.5 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-500/30"
+            {(data?.stories || []).map((s) => {
+              const keyPrefix = s.title.slice(0, 14);
+              const isPublished = (data?.youtube.recentVideos || []).some((v) =>
+                v.title.includes(keyPrefix)
+              );
+              return (
+                <div
+                  key={s.file}
+                  className="flex flex-col justify-between gap-3 rounded-xl border border-white/10 bg-black/25 px-4 py-3 sm:flex-row sm:items-center"
                 >
-                  🚀 Cloud Publish
-                </button>
-              </div>
-            ))}
+                  <div>
+                    <p className="font-semibold text-white">{s.title}</p>
+                    <p className="text-xs text-purple-200/70">
+                      {s.file} • {s.linesCount} scenes
+                    </p>
+                  </div>
+                  {isPublished ? (
+                    <span className="shrink-0 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3.5 py-1.5 text-xs font-semibold text-emerald-300">
+                      ✅ Published
+                    </span>
+                  ) : (
+                    <button
+                      onClick={() => triggerCloudPublish(s.file, "youtube")}
+                      className="shrink-0 rounded-xl border border-amber-400/40 bg-amber-500/20 px-3.5 py-1.5 text-xs font-semibold text-amber-200 transition hover:bg-amber-500/30"
+                    >
+                      🚀 Cloud Publish
+                    </button>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </div>
 
@@ -391,26 +404,28 @@ export default function DashboardPage() {
             </div>
             <div className="aspect-[9/16] w-full overflow-hidden rounded-2xl bg-black">
               <iframe
-                src={`https://www.youtube.com/embed/${activeVideo.id}?autoplay=1`}
+                src={`https://www.youtube-nocookie.com/embed/${activeVideo.id}?autoplay=1&rel=0&playsinline=1`}
                 title={activeVideo.title}
                 className="h-full w-full"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                 allowFullScreen
               />
             </div>
-            <div className="mt-3 flex items-center justify-between text-xs text-purple-200/80">
-              <span>
-                👁 {activeVideo.views.toLocaleString()} • ❤️ {activeVideo.likes.toLocaleString()} • 💬{" "}
-                {activeVideo.comments.toLocaleString()}
-              </span>
+            <div className="mt-3 flex flex-col gap-2">
+              <div className="flex items-center justify-between text-xs text-purple-200/80">
+                <span>
+                  👁 {activeVideo.views.toLocaleString()} • ❤️ {activeVideo.likes.toLocaleString()} • 💬{" "}
+                  {activeVideo.comments.toLocaleString()}
+                </span>
+              </div>
               {activeVideo.url && (
                 <a
                   href={activeVideo.url}
                   target="_blank"
                   rel="noreferrer"
-                  className="font-semibold text-amber-300 hover:underline"
+                  className="block w-full rounded-xl bg-rose-600 py-2.5 text-center text-xs font-bold text-white transition hover:bg-rose-500"
                 >
-                  Open on YouTube ↗
+                  ▶ Watch Directly in YouTube App ↗
                 </a>
               )}
             </div>

@@ -17,6 +17,7 @@ interface VideoItem {
 interface StorySummary {
   file: string;
   title: string;
+  youtubeTitle?: string;
   subtitle: string;
   durationSec?: number;
   linesCount: number;
@@ -39,6 +40,7 @@ function loadLocalStories(): StorySummary[] {
         return {
           file,
           title: raw.title || file,
+          youtubeTitle: raw.seo?.youtubeTitle || raw.title || file,
           subtitle: raw.subtitle || "Gujju Toons",
           durationSec: raw.totalDuration,
           linesCount: Array.isArray(raw.lines) ? raw.lines.length : Array.isArray(raw.scenes) ? raw.scenes.length : 0,
