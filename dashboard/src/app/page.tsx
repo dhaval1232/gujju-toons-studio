@@ -12,6 +12,23 @@ interface VideoItem {
   url?: string;
 }
 
+interface StoryItem {
+  file: string;
+  title: string;
+  subtitle: string;
+  durationSec?: number;
+  linesCount: number;
+}
+
+interface WorkflowRun {
+  id: number;
+  name: string;
+  status: string;
+  conclusion: string | null;
+  createdAt: string;
+  url: string;
+}
+
 interface AnalyticsData {
   updatedAt: string;
   youtube: {
@@ -31,13 +48,7 @@ interface AnalyticsData {
     mediaCount: number;
     recentReels: VideoItem[];
   };
-  stories: {
-    file: string;
-    title: string;
-    subtitle: string;
-    durationSec?: number;
-    linesCount: number;
-  }[];
+  stories: StoryItem[];
 }
 
 function StatusBadge({ mode, label }: { mode: "live" | "demo" | "error"; label: string }) {
@@ -58,30 +69,44 @@ function StatusBadge({ mode, label }: { mode: "live" | "demo" | "error"; label: 
 
 export default function DashboardPage() {
   const [data, setData] = useState<AnalyticsData | null>(null);
+  const [runs, setRuns] = useState<WorkflowRun[]>([]);
+  const [wfConfigured, setWfConfigured] = useState(false);
   const [loading, setLoading] = useState(true);
   const [triggerMsg, setTriggerMsg] = useState<string | null>(null);
+  const [activeVideo, setActiveVideo] = useState<VideoItem | null>(null);
 
   const load = async () => {
     setLoading(true);
     try {
-      const res = await fetch("/api/analytics", { cache: "no-store" });
-      setData(await res.json());
+      const [aRes, wRes] = await Promise.all([
+        fetch("/api/analytics", { cache: "no-store" }),
+        fetch("/api/workflows", { cache: "no-store" }),
+      ]);
+      setData(await aRes.json());
+      const wf = await wRes.json();
+      setWfConfigured(Boolean(wf.configured));
+      setRuns(wf.runs || []);
     } finally {
       setLoading(false);
     }
   };
 
-  const triggerCloudPublish = async (storyFile: string) => {
-    setTriggerMsg(`Triggering cloud publish for ${storyFile}...`);
+  useEffect(() => {
+    load();
+  }, []);
+
+  const triggerCloudPublish = async (storyFile: string, target: "youtube" | "instagram" | "both" = "youtube") => {
+    setTriggerMsg(`Starting Cloud Render & Publish for ${storyFile}...`);
     try {
       const res = await fetch("/api/trigger-publish", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ story: `stories/${storyFile}`, target: "youtube" }),
+        body: JSON.stringify({ story: `stories/${storyFile}`, target }),
       });
       const json = await res.json();
       if (res.ok) {
-        setTriggerMsg(`✅ GitHub Actions triggered for ${storyFile}!`);
+        setTriggerMsg(`✅ Cloud workflow started for ${storyFile}! Refresh in ~30s to see live run.`);
+        setTimeout(load, 2500);
       } else {
         setTriggerMsg(`⚠️ ${json.error || "Trigger failed"}`);
       }
@@ -90,25 +115,35 @@ export default function DashboardPage() {
     }
   };
 
-  useEffect(() => {
-    load();
-  }, []);
+  const ytLikesTotal = (data?.youtube.recentVideos || []).reduce((s, v) => s + v.likes, 0);
+  const ytViewsTotal = data?.youtube.totalViews || 0;
+  const engRate = ytViewsTotal > 0 ? ((ytLikesTotal / ytViewsTotal) * 100).toFixed(1) : "0.0";
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
-      {/* Header */}
-      <header className="mb-8 flex flex-col justify-between gap-4 rounded-2xl border border-amber-400/20 bg-gradient-to-r from-[#1d103a] via-[#2b1248] to-[#3f1433] p-6 shadow-xl sm:flex-row sm:items-center">
+    <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+      {/* Pro Studio Header */}
+      <header className="mb-8 flex flex-col justify-between gap-4 rounded-3xl border border-amber-400/25 bg-gradient-to-r from-[#1a0e36] via-[#2c124d] to-[#471336] p-6 shadow-2xl sm:flex-row sm:items-center">
         <div className="flex items-center gap-4">
           <img
             src="/logo.png"
             alt="Gujju Toons"
-            className="h-16 w-16 rounded-2xl bg-black/25 p-1 shadow-lg"
+            className="h-16 w-16 rounded-2xl bg-black/30 p-1 shadow-lg ring-2 ring-amber-400/40"
           />
           <div>
-            <h1 className="text-2xl font-bold text-amber-300 sm:text-3xl">Gujju Toons Studio</h1>
-            <p className="text-sm text-purple-200/80">@GujjuToons • YouTube Shorts &amp; Instagram Reels Dashboard</p>
+            <div className="flex items-center gap-2">
+              <h1 className="text-2xl font-extrabold tracking-tight text-amber-300 sm:text-3xl">
+                Gujju Toons Pro Studio
+              </h1>
+              <span className="rounded-full bg-amber-400/20 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-200 ring-1 ring-amber-400/40">
+                Cloud
+              </span>
+            </div>
+            <p className="text-sm text-purple-200/80">
+              @GujjuToons • Live Analytics, Inline Video Player &amp; Cloud Auto-Publish
+            </p>
           </div>
         </div>
+
         <div className="flex flex-wrap items-center gap-2">
           {data && (
             <>
@@ -121,48 +156,55 @@ export default function DashboardPage() {
             disabled={loading}
             className="rounded-xl border border-amber-400/40 bg-amber-400/15 px-4 py-1.5 text-xs font-semibold text-amber-200 transition hover:bg-amber-400/25 disabled:opacity-50"
           >
-            {loading ? "Refreshing..." : "Refresh"}
+            {loading ? "Refreshing..." : "↻ Refresh"}
           </button>
         </div>
       </header>
 
-      {/* KPI Grid */}
-      <section className="mb-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
+      {/* KPI Row */}
+      <section className="mb-8 grid grid-cols-2 gap-4 lg:grid-cols-5">
         <div className="rounded-2xl border border-white/10 bg-white/5 p-5">
           <p className="text-xs font-medium text-purple-200/70">YouTube Subscribers</p>
-          <p className="mt-2 text-3xl font-bold text-white">
+          <p className="mt-2 text-3xl font-extrabold text-white">
             {data ? data.youtube.subscribers.toLocaleString() : "—"}
           </p>
-          <p className="mt-1 text-xs text-rose-300/80">{data?.youtube.videoCount ?? 0} Shorts / Videos</p>
+          <p className="mt-1 text-xs text-rose-300/80">{data?.youtube.videoCount ?? 0} Public Shorts</p>
         </div>
         <div className="rounded-2xl border border-white/10 bg-white/5 p-5">
-          <p className="text-xs font-medium text-purple-200/70">YouTube Total Views</p>
-          <p className="mt-2 text-3xl font-bold text-white">
+          <p className="text-xs font-medium text-purple-200/70">YouTube Views</p>
+          <p className="mt-2 text-3xl font-extrabold text-white">
             {data ? data.youtube.totalViews.toLocaleString() : "—"}
           </p>
-          <p className="mt-1 text-xs text-amber-300/80">YouTube Data API v3</p>
+          <p className="mt-1 text-xs text-amber-300/80">Live Channel + Shorts</p>
+        </div>
+        <div className="rounded-2xl border border-white/10 bg-white/5 p-5">
+          <p className="text-xs font-medium text-purple-200/70">Engagement Rate</p>
+          <p className="mt-2 text-3xl font-extrabold text-emerald-300">{engRate}%</p>
+          <p className="mt-1 text-xs text-emerald-200/70">{ytLikesTotal} Total Likes</p>
         </div>
         <div className="rounded-2xl border border-white/10 bg-white/5 p-5">
           <p className="text-xs font-medium text-purple-200/70">Instagram Followers</p>
-          <p className="mt-2 text-3xl font-bold text-white">
+          <p className="mt-2 text-3xl font-extrabold text-white">
             {data ? data.instagram.followers.toLocaleString() : "—"}
           </p>
-          <p className="mt-1 text-xs text-pink-300/80">{data?.instagram.mediaCount ?? 0} Reels / Posts</p>
+          <p className="mt-1 text-xs text-pink-300/80">{data?.instagram.mediaCount ?? 0} Reels</p>
         </div>
-        <div className="rounded-2xl border border-white/10 bg-white/5 p-5">
-          <p className="text-xs font-medium text-purple-200/70">Stories in Pipeline</p>
-          <p className="mt-2 text-3xl font-bold text-amber-300">{data?.stories.length ?? 0}</p>
-          <p className="mt-1 text-xs text-emerald-300/80">Gujju Toons Outro Ready</p>
+        <div className="col-span-2 rounded-2xl border border-amber-400/20 bg-amber-500/10 p-5 lg:col-span-1">
+          <p className="text-xs font-medium text-amber-200/80">Daily Schedule (IST)</p>
+          <p className="mt-2 text-lg font-bold text-amber-300">7:30 AM • 6:30 PM</p>
+          <p className="mt-1 text-xs text-amber-100/70">Vercel Cron → GitHub</p>
         </div>
       </section>
 
-      {/* Recent Videos Grid */}
+      {/* Video Gallery (Watch Directly Inside Dashboard!) */}
       <section className="mb-8 grid gap-6 lg:grid-cols-2">
-        {/* YouTube */}
+        {/* YouTube Shorts Gallery */}
         <div className="rounded-2xl border border-white/10 bg-white/5 p-6">
           <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-lg font-bold text-white">Recent YouTube Shorts</h2>
-            <span className="text-xs text-purple-200/60">{data?.youtube.mode === "demo" ? "Sample Preview" : data?.youtube.mode === "error" ? "Error" : "Live Data"}</span>
+            <h2 className="text-lg font-bold text-white">YouTube Shorts (Click to Watch)</h2>
+            <span className="text-xs text-purple-200/60">
+              {data?.youtube.mode === "demo" ? "Sample Preview" : data?.youtube.mode === "error" ? "Error" : "Live"}
+            </span>
           </div>
           {data?.youtube.error && (
             <p className="mb-3 rounded-lg border border-rose-500/40 bg-rose-500/10 p-3 text-xs text-rose-200">
@@ -170,50 +212,90 @@ export default function DashboardPage() {
             </p>
           )}
           <div className="space-y-3">
-            {(data?.youtube.recentVideos || []).map((v) => (
-              <div key={v.id} className="rounded-xl border border-white/10 bg-black/25 p-4">
-                <div className="flex items-start justify-between gap-2">
-                  <p className="font-semibold text-amber-100">{v.title}</p>
-                  <span className="shrink-0 text-xs text-purple-200/60">{v.publishedAt}</span>
+            {(data?.youtube.recentVideos || []).map((v) => {
+              const isReal = !v.id.startsWith("demo-");
+              return (
+                <div
+                  key={v.id}
+                  className="flex items-center gap-4 rounded-xl border border-white/10 bg-black/30 p-3 transition hover:border-amber-400/40"
+                >
+                  {isReal ? (
+                    <img
+                      src={`https://i.ytimg.com/vi/${v.id}/mqdefault.jpg`}
+                      alt={v.title}
+                      className="h-20 w-14 shrink-0 rounded-lg object-cover ring-1 ring-white/15"
+                    />
+                  ) : (
+                    <div className="flex h-20 w-14 shrink-0 items-center justify-center rounded-lg bg-purple-900/50 text-xl">
+                      🎬
+                    </div>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-semibold text-amber-100">{v.title}</p>
+                    <div className="mt-1.5 flex flex-wrap gap-3 text-xs text-purple-200/80">
+                      <span>👁 {v.views.toLocaleString()}</span>
+                      <span>❤️ {v.likes.toLocaleString()}</span>
+                      <span>💬 {v.comments.toLocaleString()}</span>
+                      <span className="text-purple-300/50">{v.publishedAt}</span>
+                    </div>
+                  </div>
+                  {isReal && (
+                    <button
+                      onClick={() => setActiveVideo(v)}
+                      className="shrink-0 rounded-xl bg-rose-600 px-3.5 py-2 text-xs font-bold text-white shadow transition hover:bg-rose-500"
+                    >
+                      ▶ Watch
+                    </button>
+                  )}
                 </div>
-                <div className="mt-2 flex gap-4 text-xs text-purple-200/80">
-                  <span>👁 {v.views.toLocaleString()}</span>
-                  <span>❤️ {v.likes.toLocaleString()}</span>
-                  <span>💬 {v.comments.toLocaleString()}</span>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
 
-        {/* Instagram */}
+        {/* Instagram Reels Gallery */}
         <div className="rounded-2xl border border-white/10 bg-white/5 p-6">
           <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-lg font-bold text-white">Recent Instagram Reels</h2>
-            <span className="text-xs text-purple-200/60">{data?.instagram.mode === "demo" ? "Sample Preview" : "Live Data"}</span>
+            <h2 className="text-lg font-bold text-white">Instagram Reels (@GujjuToons)</h2>
+            <span className="text-xs text-purple-200/60">
+              {data?.instagram.mode === "demo" ? "Sample Preview" : "Live"}
+            </span>
           </div>
           <div className="space-y-3">
             {(data?.instagram.recentReels || []).map((v) => (
-              <div key={v.id} className="rounded-xl border border-white/10 bg-black/25 p-4">
-                <div className="flex items-start justify-between gap-2">
-                  <p className="font-semibold text-pink-100">{v.title}</p>
-                  <span className="shrink-0 text-xs text-purple-200/60">{v.publishedAt}</span>
+              <div
+                key={v.id}
+                className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/30 p-4"
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-semibold text-pink-100">{v.title}</p>
+                  <div className="mt-1.5 flex gap-4 text-xs text-purple-200/80">
+                    {v.views > 0 && <span>▶ {v.views.toLocaleString()}</span>}
+                    <span>❤️ {v.likes.toLocaleString()}</span>
+                    <span>💬 {v.comments.toLocaleString()}</span>
+                    <span className="text-purple-300/50">{v.publishedAt}</span>
+                  </div>
                 </div>
-                <div className="mt-2 flex gap-4 text-xs text-purple-200/80">
-                  {v.views > 0 && <span>▶ {v.views.toLocaleString()}</span>}
-                  <span>❤️ {v.likes.toLocaleString()}</span>
-                  <span>💬 {v.comments.toLocaleString()}</span>
-                </div>
+                {v.url && (
+                  <a
+                    href={v.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="shrink-0 rounded-xl bg-pink-600 px-3.5 py-2 text-xs font-bold text-white transition hover:bg-pink-500"
+                  >
+                    ↗ Open
+                  </a>
+                )}
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* Story Catalog + Vercel Env Info */}
+      {/* Story Catalog + Cloud Actions Status */}
       <section className="grid gap-6 lg:grid-cols-2">
         <div className="rounded-2xl border border-white/10 bg-white/5 p-6">
-          <h2 className="mb-4 text-lg font-bold text-white">Story Catalog (`stories/*.json`)</h2>
+          <h2 className="mb-4 text-lg font-bold text-white">Story Pipeline (`stories/*.json`)</h2>
           {triggerMsg && (
             <p className="mb-3 rounded-lg border border-amber-400/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
               {triggerMsg}
@@ -221,35 +303,120 @@ export default function DashboardPage() {
           )}
           <div className="space-y-3">
             {(data?.stories || []).map((s) => (
-              <div key={s.file} className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-black/25 px-4 py-3">
+              <div
+                key={s.file}
+                className="flex flex-col justify-between gap-3 rounded-xl border border-white/10 bg-black/25 px-4 py-3 sm:flex-row sm:items-center"
+              >
                 <div>
                   <p className="font-semibold text-white">{s.title}</p>
-                  <p className="text-xs text-purple-200/70">{s.file} • {s.linesCount} scenes/lines</p>
+                  <p className="text-xs text-purple-200/70">
+                    {s.file} • {s.linesCount} scenes
+                  </p>
                 </div>
                 <button
-                  onClick={() => triggerCloudPublish(s.file)}
-                  className="shrink-0 rounded-full border border-emerald-400/40 bg-emerald-500/20 px-3 py-1 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-500/30"
+                  onClick={() => triggerCloudPublish(s.file, "youtube")}
+                  className="shrink-0 rounded-xl border border-emerald-400/40 bg-emerald-500/20 px-3.5 py-1.5 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-500/30"
                 >
-                  Cloud Publish
+                  🚀 Cloud Publish
                 </button>
               </div>
             ))}
           </div>
         </div>
 
-        <div className="rounded-2xl border border-amber-400/20 bg-amber-500/5 p-6">
-          <h2 className="mb-2 text-lg font-bold text-amber-300">Vercel Live API Setup</h2>
-          <p className="mb-4 text-xs text-purple-100/80">
-            Live data માટે તમારા Vercel Project → Settings → Environment Variables માં આ 4 keys ઉમેરો:
-          </p>
-          <ul className="space-y-1.5 font-mono text-xs text-amber-100">
-            <li>• YOUTUBE_API_KEY</li>
-            <li>• YOUTUBE_CHANNEL_ID</li>
-            <li>• IG_USER_ID</li>
-            <li>• IG_ACCESS_TOKEN</li>
-          </ul>
+        {/* Live GitHub Actions Cloud Runs */}
+        <div className="rounded-2xl border border-white/10 bg-white/5 p-6">
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="text-lg font-bold text-white">Cloud Render Runs (GitHub Actions)</h2>
+            <span className="text-xs text-purple-200/60">
+              {wfConfigured ? "Connected" : "Add GITHUB_PAT"}
+            </span>
+          </div>
+          {!wfConfigured ? (
+            <div className="rounded-xl border border-amber-400/25 bg-amber-500/5 p-4 text-xs text-amber-100/90">
+              Vercel → Settings → Environment Variables માં <code>GITHUB_PAT</code> ઉમેરો એટલે અહીં Cloud Render &amp; Publish નો live status દેખાશે.
+            </div>
+          ) : runs.length === 0 ? (
+            <p className="text-xs text-purple-200/60">No cloud runs triggered yet. Click &quot;Cloud Publish&quot; on any story!</p>
+          ) : (
+            <div className="space-y-2.5">
+              {runs.map((r) => (
+                <a
+                  key={r.id}
+                  href={r.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex items-center justify-between rounded-xl border border-white/10 bg-black/25 px-4 py-3 text-xs transition hover:border-amber-400/40"
+                >
+                  <div>
+                    <p className="font-semibold text-white">{r.name}</p>
+                    <p className="text-purple-200/60">{new Date(r.createdAt).toLocaleString()}</p>
+                  </div>
+                  <span
+                    className={`rounded-full px-2.5 py-1 font-bold uppercase ${
+                      r.conclusion === "success"
+                        ? "bg-emerald-500/20 text-emerald-300"
+                        : r.status === "in_progress" || r.status === "queued"
+                        ? "bg-amber-500/20 text-amber-300"
+                        : "bg-rose-500/20 text-rose-300"
+                    }`}
+                  >
+                    {r.conclusion || r.status}
+                  </span>
+                </a>
+              ))}
+            </div>
+          )}
         </div>
       </section>
+
+      {/* 9:16 Inline Video Player Modal */}
+      {activeVideo && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm"
+          onClick={() => setActiveVideo(null)}
+        >
+          <div
+            className="relative w-full max-w-sm rounded-3xl border border-amber-400/30 bg-[#140a28] p-4 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <p className="truncate text-sm font-bold text-amber-200">{activeVideo.title}</p>
+              <button
+                onClick={() => setActiveVideo(null)}
+                className="rounded-full bg-white/10 px-2.5 py-1 text-xs font-bold text-white hover:bg-white/20"
+              >
+                ✕
+              </button>
+            </div>
+            <div className="aspect-[9/16] w-full overflow-hidden rounded-2xl bg-black">
+              <iframe
+                src={`https://www.youtube.com/embed/${activeVideo.id}?autoplay=1`}
+                title={activeVideo.title}
+                className="h-full w-full"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowFullScreen
+              />
+            </div>
+            <div className="mt-3 flex items-center justify-between text-xs text-purple-200/80">
+              <span>
+                👁 {activeVideo.views.toLocaleString()} • ❤️ {activeVideo.likes.toLocaleString()} • 💬{" "}
+                {activeVideo.comments.toLocaleString()}
+              </span>
+              {activeVideo.url && (
+                <a
+                  href={activeVideo.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="font-semibold text-amber-300 hover:underline"
+                >
+                  Open on YouTube ↗
+                </a>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   );
 }
