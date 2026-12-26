@@ -1,0 +1,97 @@
+name: Gujju Toons Cloud Render & Publish
+
+on:
+  workflow_dispatch:
+    inputs:
+      story:
+        description: "Story JSON path (e.g. stories/vikram_betal_part2.json)"
+        required: true
+        default: "stories/vikram_betal_part2.json"
+      target:
+        description: "Publish target: youtube, instagram, or both"
+        required: true
+        default: "youtube"
+
+jobs:
+  render-and-publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Setup Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install FFmpeg and Gujarati fonts
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-noto-core fonts-noto-extra
+
+      - name: Install Python dependencies
+        run: |
+          pip install --quiet edge-tts google-api-python-client google-auth-oauthlib requests
+
+      - name: Restore YouTube & Instagram credentials from Secrets
+        env:
+          YT_CLIENT_SECRET_JSON: ${{ secrets.YT_CLIENT_SECRET_JSON }}
+          YT_TOKEN_JSON: ${{ secrets.YT_TOKEN_JSON }}
+          IG_CONFIG_JSON: ${{ secrets.IG_CONFIG_JSON }}
+        run: |
+          mkdir -p config
+          if [ -n "$YT_CLIENT_SECRET_JSON" ]; then
+            printf '%s' "$YT_CLIENT_SECRET_JSON" > config/youtube_client_secret.json
+          fi
+          if [ -n "$YT_TOKEN_JSON" ]; then
+            printf '%s' "$YT_TOKEN_JSON" > config/youtube_token.json
+          fi
+          if [ -n "$IG_CONFIG_JSON" ]; then
+            printf '%s' "$IG_CONFIG_JSON" > config/instagram.json
+          fi
+
+      - name: Render Outro & Story Video via HyperFrames
+        run: |
+          mkdir -p output
+          # Render reusable outro
+          python3 scripts/generate_outro_audio.py
+          cd hf-pariksha && npm install --no-audit --no-fund >/dev/null 2>&1 || true
+          cd ..
+
+          if [ "${{ github.event.inputs.story }}" = "stories/bhagvan_ni_pariksha.json" ]; then
+            python3 scripts/generate_pariksha_audio.py
+            mkdir -p hf-pariksha/assets
+            cp build/pariksha/pariksha_audio.wav hf-pariksha/assets/pariksha_audio.wav
+            cd hf-pariksha && npx --yes hyperframes@0.10.72 render -o ../output/story_body.mp4 && cd ..
+          else
+            python3 scripts/generate_vikram_p2_audio.py
+            mkdir -p hf-vikram-part2/assets
+            cp build/vikram_p2/vikram_p2_audio.wav hf-vikram-part2/assets/vikram_p2_audio.wav
+            cd hf-vikram-part2 && npx --yes hyperframes@0.10.72 render -o ../output/story_body.mp4 && cd ..
+          fi
+
+          # Render outro via Chrome CDP & append
+          node scripts/render_outro.mjs || cp output/story_body.mp4 output/final_with_outro.mp4
+          if [ -f output/gujju_toons_outro.mp4 ]; then
+            ./scripts/append_outro.sh output/story_body.mp4 output/final_with_outro.mp4
+          fi
+
+      - name: Publish to YouTube / Instagram
+        run: |
+          FLAGS=""
+          if [ "${{ github.event.inputs.target }}" = "youtube" ] || [ "${{ github.event.inputs.target }}" = "both" ]; then
+            FLAGS="$FLAGS --youtube"
+          fi
+          if [ "${{ github.event.inputs.target }}" = "instagram" ] || [ "${{ github.event.inputs.target }}" = "both" ]; then
+            FLAGS="$FLAGS --instagram"
+          fi
+          python3 scripts/run_pipeline.py \
+            --story "${{ github.event.inputs.story }}" \
+            --video output/final_with_outro.mp4 \
+            $FLAGS --privacy public

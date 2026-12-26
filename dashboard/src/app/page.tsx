@@ -59,6 +59,7 @@ function StatusBadge({ mode, label }: { mode: "live" | "demo" | "error"; label: 
 export default function DashboardPage() {
   const [data, setData] = useState<AnalyticsData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [triggerMsg, setTriggerMsg] = useState<string | null>(null);
 
   const load = async () => {
     setLoading(true);
@@ -67,6 +68,25 @@ export default function DashboardPage() {
       setData(await res.json());
     } finally {
       setLoading(false);
+    }
+  };
+
+  const triggerCloudPublish = async (storyFile: string) => {
+    setTriggerMsg(`Triggering cloud publish for ${storyFile}...`);
+    try {
+      const res = await fetch("/api/trigger-publish", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ story: `stories/${storyFile}`, target: "youtube" }),
+      });
+      const json = await res.json();
+      if (res.ok) {
+        setTriggerMsg(`✅ GitHub Actions triggered for ${storyFile}!`);
+      } else {
+        setTriggerMsg(`⚠️ ${json.error || "Trigger failed"}`);
+      }
+    } catch {
+      setTriggerMsg("⚠️ Network error while triggering GitHub Actions.");
     }
   };
 
@@ -194,16 +214,24 @@ export default function DashboardPage() {
       <section className="grid gap-6 lg:grid-cols-2">
         <div className="rounded-2xl border border-white/10 bg-white/5 p-6">
           <h2 className="mb-4 text-lg font-bold text-white">Story Catalog (`stories/*.json`)</h2>
+          {triggerMsg && (
+            <p className="mb-3 rounded-lg border border-amber-400/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
+              {triggerMsg}
+            </p>
+          )}
           <div className="space-y-3">
             {(data?.stories || []).map((s) => (
-              <div key={s.file} className="flex items-center justify-between rounded-xl border border-white/10 bg-black/25 px-4 py-3">
+              <div key={s.file} className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-black/25 px-4 py-3">
                 <div>
                   <p className="font-semibold text-white">{s.title}</p>
                   <p className="text-xs text-purple-200/70">{s.file} • {s.linesCount} scenes/lines</p>
                 </div>
-                <span className="rounded-full bg-emerald-500/20 px-3 py-1 text-xs font-semibold text-emerald-300">
-                  Ready
-                </span>
+                <button
+                  onClick={() => triggerCloudPublish(s.file)}
+                  className="shrink-0 rounded-full border border-emerald-400/40 bg-emerald-500/20 px-3 py-1 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-500/30"
+                >
+                  Cloud Publish
+                </button>
               </div>
             ))}
           </div>
