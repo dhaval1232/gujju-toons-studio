@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import StoryStudioPanel from "@/components/StoryStudioPanel";
 
 interface VideoItem {
   id: string;
@@ -75,6 +76,7 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [triggerMsg, setTriggerMsg] = useState<string | null>(null);
   const [activeVideo, setActiveVideo] = useState<VideoItem | null>(null);
+  const [activeTab, setActiveTab] = useState<"analytics" | "studio">("studio");
 
   const load = async () => {
     setLoading(true);
@@ -146,6 +148,24 @@ export default function DashboardPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex rounded-xl border border-white/15 bg-black/30 p-1">
+            <button
+              onClick={() => setActiveTab("studio")}
+              className={`rounded-lg px-3 py-1 text-xs font-semibold transition ${
+                activeTab === "studio" ? "bg-amber-400 text-black" : "text-purple-200/80 hover:text-white"
+              }`}
+            >
+              🎬 2D Cartoon Studio
+            </button>
+            <button
+              onClick={() => setActiveTab("analytics")}
+              className={`rounded-lg px-3 py-1 text-xs font-semibold transition ${
+                activeTab === "analytics" ? "bg-amber-400 text-black" : "text-purple-200/80 hover:text-white"
+              }`}
+            >
+              📊 Analytics &amp; Publish
+            </button>
+          </div>
           {data && (
             <>
               <StatusBadge mode={data.youtube.mode} label="YouTube" />
@@ -161,6 +181,11 @@ export default function DashboardPage() {
           </button>
         </div>
       </header>
+
+      {activeTab === "studio" ? (
+        <StoryStudioPanel />
+      ) : (
+        <>
 
       {/* KPI Row */}
       <section className="mb-8 grid grid-cols-2 gap-4 lg:grid-cols-5">
@@ -432,6 +457,8 @@ export default function DashboardPage() {
             </div>
           </div>
         </div>
+      )}
+        </>
       )}
     </main>
   );

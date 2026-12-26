@@ -1,0 +1,470 @@
+"use client";
+
+import { useState } from "react";
+
+interface SceneDraft {
+  id: string;
+  title: string;
+  durationSec: number;
+  environment: string;
+  timeOfDay: string;
+  weather: string;
+  camera: string;
+  emotion: string;
+  narration: string;
+}
+
+interface StorySpecDraft {
+  id: string;
+  title: string;
+  category: string;
+  mood: string;
+  aspectRatio: string;
+  fps: number;
+  scenes: SceneDraft[];
+}
+
+const CATEGORIES = [
+  { id: "devotional", label: "Devotional (ભક્તિ)" },
+  { id: "mythology", label: "Hindu Mythology (પૌરાણિક)" },
+  { id: "historical", label: "Historical (ઐતિહાસિક)" },
+  { id: "vikram_vetal", label: "Vikram Vetal (વિક્રમ-વેતાળ)" },
+  { id: "moral", label: "Moral Story (બોધકથા)" },
+  { id: "kids", label: "Kids Story (બાળવાર્તા)" },
+  { id: "village", label: "Village Story (ગામડાની વાત)" },
+  { id: "inspirational", label: "Inspirational (પ્રેરણાદાયક)" },
+  { id: "real_life", label: "Real-Life (વાસ્તવિક)" },
+  { id: "suspense", label: "Suspense (રહસ્યમય)" },
+  { id: "comedy", label: "Comedy (હાસ્ય)" },
+];
+
+const CHARACTERS = [
+  { id: "sadhu", label: "સંત મહારાજ (Sadhu)" },
+  { id: "village_man", label: "ગામવાસી (Village Man)" },
+  { id: "village_woman", label: "ગામવાસી બહેન (Woman)" },
+  { id: "elder_woman", label: "વૃદ્ધ માજી (Elder Woman)" },
+  { id: "boy", label: "નાનો બાળક (Boy)" },
+  { id: "girl", label: "નાની બાળકી (Girl)" },
+  { id: "farmer", label: "ખેડૂત (Farmer)" },
+  { id: "king_vikram", label: "રાજા વિક્રમ (King Vikram)" },
+  { id: "vetal", label: "વેતાળ (Vetal)" },
+  { id: "krishna", label: "શ્રીકૃષ્ણ (Krishna)" },
+  { id: "hanuman", label: "હનુમાનજી (Hanuman)" },
+];
+
+const ENVIRONMENTS = ["temple", "village", "forest", "night_jungle", "palace", "river", "farm", "market", "ashram"];
+const CAMERAS = ["wide_reveal", "slow_zoom_in", "slow_zoom_out", "pan_left", "pan_right", "closeup"];
+const WEATHERS = ["clear", "dust", "petals", "rain", "fireflies", "sparkles"];
+
+export default function StoryStudioPanel() {
+  const [title, setTitle] = useState("સાચી શ્રદ્ધાનો ચમત્કાર");
+  const [topic, setTopic] = useState("ગામમાં દુષ્કાળ અને સંતની કૃપા");
+  const [script, setScript] = useState("");
+  const [category, setCategory] = useState("devotional");
+  const [duration, setDuration] = useState(60);
+  const [selectedChars, setSelectedChars] = useState<string[]>(["sadhu", "village_woman", "boy"]);
+  const [voiceId, setVoiceId] = useState("gu-IN-NiranjanNeural");
+  const [voiceSpeed, setVoiceSpeed] = useState("+22%");
+  const [aspectRatio, setAspectRatio] = useState("9:16");
+  const [fps, setFps] = useState(30);
+  const [includeOutro, setIncludeOutro] = useState(true);
+  const [showCornerLogo, setShowCornerLogo] = useState(true);
+  const [subBg, setSubBg] = useState("#f6e7c8");
+  const [subHighlight, setSubHighlight] = useState("#c62828");
+
+  const [spec, setSpec] = useState<StorySpecDraft | null>(null);
+  const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [videoUrl, setVideoUrl] = useState<string | null>(null);
+
+  const toggleChar = (id: string) => {
+    setSelectedChars((prev) =>
+      prev.includes(id) ? prev.filter((c) => c !== id) : prev.length < 3 ? [...prev, id] : prev
+    );
+  };
+
+  const generateStory = async () => {
+    setBusy(true);
+    setErrorMsg(null);
+    setStatusMsg("Generating structured Gujarati screenplay & scenes...");
+    try {
+      const res = await fetch("/api/studio/generate-story", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title,
+          topic,
+          script,
+          category,
+          duration,
+          characters: selectedChars,
+          aspectRatio,
+          fps,
+          voiceId,
+          voiceSpeed,
+          includeOutro,
+          showCornerLogo,
+          subtitles: {
+            backgroundColor: subBg,
+            borderColor: "#c9a86a",
+            textColor: "#24160e",
+            highlightColor: subHighlight,
+            fontSize: 48,
+            bottomOffset: 230,
+            maxLines: 2,
+          },
+        }),
+      });
+      const json = await res.json();
+      if (!json.ok) throw new Error(json.error);
+      setSpec(json.spec);
+      setStatusMsg(`Generated ${json.spec.scenes.length} scenes ready for audio & rendering.`);
+    } catch (e: unknown) {
+      setErrorMsg(e instanceof Error ? e.message : String(e));
+      setStatusMsg(null);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const runRender = async (mode: "full" | "audio" | "scene", sceneId?: string) => {
+    if (!spec) {
+      setErrorMsg("Please click 'Generate Story' first.");
+      return;
+    }
+    setBusy(true);
+    setErrorMsg(null);
+    setStatusMsg(
+      mode === "audio"
+        ? "Synthesizing Gujarati voiceover, word timings & ducked BGM..."
+        : mode === "scene"
+        ? `Rendering preview for ${sceneId}...`
+        : "Rendering full 2D cartoon MP4 via Remotion + FFmpeg (this may take 1-2 min)..."
+    );
+    try {
+      const res = await fetch("/api/studio/render", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ spec, mode, sceneId }),
+      });
+      const json = await res.json();
+      if (!json.ok) throw new Error(json.error);
+      if (mode !== "audio" && json.downloadUrl) {
+        setVideoUrl(`${json.downloadUrl}&t=${Date.now()}`);
+      }
+      setStatusMsg(
+        mode === "audio"
+          ? "Voiceover, subtitles & mood audio mixed successfully!"
+          : `Render complete: ${json.file}`
+      );
+    } catch (e: unknown) {
+      setErrorMsg(e instanceof Error ? e.message : String(e));
+      setStatusMsg(null);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const updateScene = (idx: number, patch: Partial<SceneDraft>) => {
+    if (!spec) return;
+    const next = [...spec.scenes];
+    next[idx] = { ...next[idx], ...patch };
+    setSpec({ ...spec, scenes: next });
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Configuration Grid */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <div className="lg:col-span-2 rounded-2xl border border-white/10 bg-white/5 p-6 space-y-4">
+          <h2 className="text-lg font-bold text-amber-200">1. Gujarati Story &amp; Script</h2>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label className="block text-xs text-purple-200/70 mb-1">Story Title</label>
+              <input
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                className="w-full rounded-xl border border-white/15 bg-black/30 px-3 py-2 text-sm text-white"
+              />
+            </div>
+            <div>
+              <label className="block text-xs text-purple-200/70 mb-1">Topic / Moral</label>
+              <input
+                value={topic}
+                onChange={(e) => setTopic(e.target.value)}
+                className="w-full rounded-xl border border-white/15 bg-black/30 px-3 py-2 text-sm text-white"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs text-purple-200/70 mb-1">
+              Full Gujarati Script (leave blank to auto-generate from topic)
+            </label>
+            <textarea
+              rows={5}
+              value={script}
+              onChange={(e) => setScript(e.target.value)}
+              placeholder="અહીં ગુજરાતી વાર્તાની સ્ક્રિપ્ટ લખો..."
+              className="w-full rounded-xl border border-white/15 bg-black/30 px-3 py-2 text-sm text-white"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+            <div>
+              <label className="block text-xs text-purple-200/70 mb-1">Category</label>
+              <select
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+                className="w-full rounded-xl border border-white/15 bg-[#1b0f32] px-2.5 py-2 text-xs text-white"
+              >
+                {CATEGORIES.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs text-purple-200/70 mb-1">Duration (sec)</label>
+              <input
+                type="number"
+                min={20}
+                max={300}
+                value={duration}
+                onChange={(e) => setDuration(Number(e.target.value))}
+                className="w-full rounded-xl border border-white/15 bg-black/30 px-3 py-2 text-xs text-white"
+              />
+            </div>
+            <div>
+              <label className="block text-xs text-purple-200/70 mb-1">Format</label>
+              <select
+                value={aspectRatio}
+                onChange={(e) => setAspectRatio(e.target.value)}
+                className="w-full rounded-xl border border-white/15 bg-[#1b0f32] px-2.5 py-2 text-xs text-white"
+              >
+                <option value="9:16">9:16 Reels/Shorts</option>
+                <option value="16:9">16:9 YouTube</option>
+                <option value="1:1">1:1 Square</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs text-purple-200/70 mb-1">FPS</label>
+              <select
+                value={fps}
+                onChange={(e) => setFps(Number(e.target.value))}
+                className="w-full rounded-xl border border-white/15 bg-[#1b0f32] px-2.5 py-2 text-xs text-white"
+              >
+                <option value={30}>30 FPS</option>
+                <option value={24}>24 FPS</option>
+                <option value={60}>60 FPS</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs text-purple-200/70 mb-2">Characters (up to 3)</label>
+            <div className="flex flex-wrap gap-2">
+              {CHARACTERS.map((ch) => {
+                const active = selectedChars.includes(ch.id);
+                return (
+                  <button
+                    key={ch.id}
+                    type="button"
+                    onClick={() => toggleChar(ch.id)}
+                    className={`rounded-full border px-3 py-1 text-xs font-medium transition ${
+                      active
+                        ? "border-amber-400 bg-amber-400/20 text-amber-200"
+                        : "border-white/15 bg-black/20 text-purple-200/70"
+                    }`}
+                  >
+                    {ch.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
+        {/* Voice, Subtitles & Branding */}
+        <div className="rounded-2xl border border-white/10 bg-white/5 p-6 space-y-4">
+          <h2 className="text-lg font-bold text-amber-200">2. Voice, Subtitles &amp; Branding</h2>
+          <div>
+            <label className="block text-xs text-purple-200/70 mb-1">Gujarati Voice</label>
+            <select
+              value={voiceId}
+              onChange={(e) => setVoiceId(e.target.value)}
+              className="w-full rounded-xl border border-white/15 bg-[#1b0f32] px-3 py-2 text-xs text-white"
+            >
+              <option value="gu-IN-NiranjanNeural">Niranjan (Male Storyteller)</option>
+              <option value="gu-IN-DhwaniNeural">Dhwani (Female / Kids)</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-xs text-purple-200/70 mb-1">Voice Speed</label>
+            <select
+              value={voiceSpeed}
+              onChange={(e) => setVoiceSpeed(e.target.value)}
+              className="w-full rounded-xl border border-white/15 bg-[#1b0f32] px-3 py-2 text-xs text-white"
+            >
+              <option value="+10%">Calm (+10%)</option>
+              <option value="+16%">Devotional (+16%)</option>
+              <option value="+22%">Signature Reel (+22%)</option>
+              <option value="+28%">Fast (+28%)</option>
+            </select>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs text-purple-200/70 mb-1">Subtitle Paper</label>
+              <input type="color" value={subBg} onChange={(e) => setSubBg(e.target.value)} className="h-9 w-full rounded bg-transparent" />
+            </div>
+            <div>
+              <label className="block text-xs text-purple-200/70 mb-1">Active Word</label>
+              <input type="color" value={subHighlight} onChange={(e) => setSubHighlight(e.target.value)} className="h-9 w-full rounded bg-transparent" />
+            </div>
+          </div>
+          <div className="space-y-2 pt-2 text-xs">
+            <label className="flex items-center gap-2">
+              <input type="checkbox" checked={showCornerLogo} onChange={(e) => setShowCornerLogo(e.target.checked)} />
+              Show Gujju Toons corner watermark
+            </label>
+            <label className="flex items-center gap-2">
+              <input type="checkbox" checked={includeOutro} onChange={(e) => setIncludeOutro(e.target.checked)} />
+              Append animated Gujju Toons Outro
+            </label>
+          </div>
+
+          <div className="pt-3 flex flex-col gap-2">
+            <button
+              onClick={generateStory}
+              disabled={busy}
+              className="rounded-xl bg-amber-500 px-4 py-2.5 text-sm font-bold text-black hover:bg-amber-400 disabled:opacity-50"
+            >
+              ✨ Generate Story &amp; Scenes
+            </button>
+            <button
+              onClick={() => runRender("audio")}
+              disabled={busy || !spec}
+              className="rounded-xl border border-cyan-400/40 bg-cyan-500/20 px-4 py-2 text-xs font-semibold text-cyan-200 hover:bg-cyan-500/30 disabled:opacity-40"
+            >
+              🎙️ Generate Voiceover &amp; Mix
+            </button>
+            <button
+              onClick={() => runRender("full")}
+              disabled={busy || !spec}
+              className="rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-bold text-black hover:bg-emerald-400 disabled:opacity-40"
+            >
+              🎬 Render Final MP4
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {statusMsg && (
+        <div className="rounded-xl border border-emerald-400/30 bg-emerald-500/15 px-4 py-3 text-sm text-emerald-200">
+          {statusMsg}
+        </div>
+      )}
+      {errorMsg && (
+        <div className="rounded-xl border border-rose-400/30 bg-rose-500/15 px-4 py-3 text-sm text-rose-200">
+          {errorMsg}
+        </div>
+      )}
+
+      {/* Scene Editor + Video Preview */}
+      {spec && (
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+          <div className="lg:col-span-2 rounded-2xl border border-white/10 bg-white/5 p-6 space-y-4">
+            <h2 className="text-lg font-bold text-amber-200">
+              3. Scenes ({spec.scenes.length}) — Edit &amp; Preview Individually
+            </h2>
+            <div className="space-y-3">
+              {spec.scenes.map((sc, idx) => (
+                <div key={sc.id} className="rounded-xl border border-white/10 bg-black/25 p-4 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-amber-300">
+                      Scene {idx + 1}: {sc.title}
+                    </span>
+                    <button
+                      onClick={() => runRender("scene", sc.id)}
+                      disabled={busy}
+                      className="rounded-lg border border-purple-400/40 bg-purple-500/20 px-3 py-1 text-xs text-purple-200 hover:bg-purple-500/30 disabled:opacity-40"
+                    >
+                      ▶ Preview Scene
+                    </button>
+                  </div>
+                  <textarea
+                    rows={2}
+                    value={sc.narration}
+                    onChange={(e) => updateScene(idx, { narration: e.target.value })}
+                    className="w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-xs text-white"
+                  />
+                  <div className="grid grid-cols-3 gap-2 text-xs">
+                    <select
+                      value={sc.environment}
+                      onChange={(e) => updateScene(idx, { environment: e.target.value })}
+                      className="rounded-lg border border-white/10 bg-[#1b0f32] px-2 py-1.5"
+                    >
+                      {ENVIRONMENTS.map((env) => (
+                        <option key={env} value={env}>
+                          Env: {env}
+                        </option>
+                      ))}
+                    </select>
+                    <select
+                      value={sc.camera}
+                      onChange={(e) => updateScene(idx, { camera: e.target.value })}
+                      className="rounded-lg border border-white/10 bg-[#1b0f32] px-2 py-1.5"
+                    >
+                      {CAMERAS.map((cam) => (
+                        <option key={cam} value={cam}>
+                          Cam: {cam}
+                        </option>
+                      ))}
+                    </select>
+                    <select
+                      value={sc.weather}
+                      onChange={(e) => updateScene(idx, { weather: e.target.value })}
+                      className="rounded-lg border border-white/10 bg-[#1b0f32] px-2 py-1.5"
+                    >
+                      {WEATHERS.map((w) => (
+                        <option key={w} value={w}>
+                          FX: {w}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-white/10 bg-white/5 p-6 space-y-4">
+            <h2 className="text-lg font-bold text-amber-200">4. Rendered Preview</h2>
+            {videoUrl ? (
+              <div className="space-y-3">
+                <video
+                  src={videoUrl}
+                  controls
+                  className="w-full rounded-xl border border-white/15 bg-black"
+                />
+                <a
+                  href={videoUrl}
+                  download
+                  className="block w-full rounded-xl bg-amber-400 py-2.5 text-center text-sm font-bold text-black hover:bg-amber-300"
+                >
+                  ⬇ Download MP4
+                </a>
+              </div>
+            ) : (
+              <p className="text-xs text-purple-200/70">
+                Render a scene or full video to preview and download the MP4 right here.
+              </p>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,29 @@
+{
+  "name": "gujju-toons-video-engine",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Remotion + SVG Skeletal Rigging + GSAP + PixiJS 2D Cartoon Engine for Gujju Toons",
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "render": "remotion render src/index.ts StoryComposition out/video.mp4",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@fontsource/noto-sans-gujarati": "^5.1.0",
+    "@remotion/bundler": "4.0.242",
+    "@remotion/cli": "4.0.242",
+    "@remotion/media-utils": "4.0.242",
+    "@remotion/renderer": "4.0.242",
+    "gsap": "^3.12.7",
+    "lottie-react": "^2.4.1",
+    "pixi.js": "^8.8.1",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "remotion": "4.0.242"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "typescript": "^5.7.0"
+  }
+}
