@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 interface SceneDraft {
   id: string;
@@ -77,6 +77,7 @@ export default function StoryStudioPanel() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
+  const scenesRef = useRef<HTMLDivElement | null>(null);
 
   const toggleChar = (id: string) => {
     setSelectedChars((prev) =>
@@ -120,6 +121,9 @@ export default function StoryStudioPanel() {
       if (!json.ok) throw new Error(json.error);
       setSpec(json.spec);
       setStatusMsg(`Generated ${json.spec.scenes.length} scenes ready for audio & rendering.`);
+      setTimeout(() => {
+        scenesRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 120);
     } catch (e: unknown) {
       setErrorMsg(e instanceof Error ? e.message : String(e));
       setStatusMsg(null);
@@ -341,7 +345,7 @@ export default function StoryStudioPanel() {
               disabled={busy}
               className="rounded-xl bg-amber-500 px-4 py-2.5 text-sm font-bold text-black hover:bg-amber-400 disabled:opacity-50"
             >
-              ✨ Generate Story &amp; Scenes
+              {busy ? "⏳ Generating..." : "✨ Generate Story & Scenes"}
             </button>
             <button
               onClick={() => runRender("audio")}
@@ -374,7 +378,7 @@ export default function StoryStudioPanel() {
 
       {/* Scene Editor + Video Preview */}
       {spec && (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <div ref={scenesRef} className="grid grid-cols-1 gap-6 lg:grid-cols-3">
           <div className="lg:col-span-2 rounded-2xl border border-white/10 bg-white/5 p-6 space-y-4">
             <h2 className="text-lg font-bold text-amber-200">
               3. Scenes ({spec.scenes.length}) — Edit &amp; Preview Individually
