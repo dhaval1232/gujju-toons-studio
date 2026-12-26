@@ -77,6 +77,8 @@ export default function StoryStudioPanel() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
+  const [publishYoutube, setPublishYoutube] = useState(false);
+  const [cloudUrl, setCloudUrl] = useState<string | null>(null);
   const scenesRef = useRef<HTMLDivElement | null>(null);
 
   const toggleChar = (id: string) => {
@@ -132,6 +134,61 @@ export default function StoryStudioPanel() {
     }
   };
 
+  const runCloudRender = async () => {
+    if (!spec) {
+      setErrorMsg("Please click 'Generate Story & Scenes' first.");
+      return;
+    }
+    setBusy(true);
+    setErrorMsg(null);
+    setCloudUrl(null);
+    setStatusMsg("☁️ Dispatching GitHub Actions Cloud Render (takes ~2-3 min)...");
+    try {
+      const res = await fetch("/api/studio/cloud-render", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ spec, publishYoutube }),
+      });
+      const json = await res.json();
+      if (!json.ok) throw new Error(json.error);
+      setCloudUrl(json.actionsUrl);
+      setStatusMsg(
+        `☁️ Cloud Render started for ${spec.id}! Checking status automatically every 10s...`
+      );
+
+      // Poll GitHub Actions status
+      const poll = setInterval(async () => {
+        try {
+          const stRes = await fetch(`/api/studio/cloud-render?storyId=${encodeURIComponent(spec.id)}`);
+          const st = await stRes.json();
+          if (st.htmlUrl) setCloudUrl(st.htmlUrl);
+          if (st.status === "completed") {
+            clearInterval(poll);
+            if (st.conclusion === "success" && st.downloadUrl) {
+              setVideoUrl(st.downloadUrl);
+              setStatusMsg(
+                publishYoutube
+                  ? "✅ Cloud Render complete & uploaded to YouTube Shorts! Download MP4 below."
+                  : "✅ Cloud Render complete! Watch or Download MP4 below."
+              );
+            } else {
+              setErrorMsg(`Cloud Render finished with status: ${st.conclusion}`);
+            }
+          } else {
+            setStatusMsg(`☁️ Cloud Render status: ${st.status}...`);
+          }
+        } catch {
+          // ignore transient poll error
+        }
+      }, 10_000);
+    } catch (e: unknown) {
+      setErrorMsg(e instanceof Error ? e.message : String(e));
+      setStatusMsg(null);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const runRender = async (mode: "full" | "audio" | "scene", sceneId?: string) => {
     if (!spec) {
       setErrorMsg("Please click 'Generate Story' first.");
@@ -153,7 +210,14 @@ export default function StoryStudioPanel() {
         body: JSON.stringify({ spec, mode, sceneId }),
       });
       const json = await res.json();
-      if (!json.ok) throw new Error(json.error);
+      if (!json.ok) {
+        if (res.status === 400 && mode === "full") {
+          setBusy(false);
+          await runCloudRender();
+          return;
+        }
+        throw new Error(json.error);
+      }
       if (mode !== "audio" && json.downloadUrl) {
         setVideoUrl(`${json.downloadUrl}&t=${Date.now()}`);
       }
@@ -337,6 +401,10 @@ export default function StoryStudioPanel() {
               <input type="checkbox" checked={includeOutro} onChange={(e) => setIncludeOutro(e.target.checked)} />
               Append animated Gujju Toons Outro
             </label>
+            <label className="flex items-center gap-2 text-amber-200">
+              <input type="checkbox" checked={publishYoutube} onChange={(e) => setPublishYoutube(e.target.checked)} />
+              Auto-Publish to YouTube Shorts after Cloud Render
+            </label>
           </div>
 
           <div className="pt-3 flex flex-col gap-2">
@@ -359,9 +427,26 @@ export default function StoryStudioPanel() {
               disabled={busy || !spec}
               className="rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-bold text-black hover:bg-emerald-400 disabled:opacity-40"
             >
-              🎬 Render Final MP4
+              🎬 Render Final MP4 (Local / Cloud Auto)
+            </button>
+            <button
+              onClick={runCloudRender}
+              disabled={busy || !spec}
+              className="rounded-xl border border-purple-400/40 bg-purple-500/20 px-4 py-2 text-xs font-semibold text-purple-200 hover:bg-purple-500/30 disabled:opacity-40"
+            >
+              ☁️ Cloud Render MP4 (GitHub Actions)
             </button>
           </div>
+          {cloudUrl && (
+            <a
+              href={cloudUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="block text-center text-xs text-amber-300 underline"
+            >
+              ↗ View Live Cloud Render Job on GitHub
+            </a>
+          )}
         </div>
       </div>
 
