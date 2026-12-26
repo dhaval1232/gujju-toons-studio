@@ -304,9 +304,10 @@ export default function DashboardPage() {
           )}
           <div className="space-y-3">
             {(data?.stories || []).map((s) => {
-              const keyPrefix = s.title.slice(0, 14);
-              const isPublished = (data?.youtube.recentVideos || []).some((v) =>
-                v.title.includes(keyPrefix)
+              const titlePrefix = s.title.slice(0, 14);
+              const ytPrefix = (s.youtubeTitle || s.title).slice(0, 16);
+              const isPublished = (data?.youtube.recentVideos || []).some(
+                (v) => v.title.includes(titlePrefix) || v.title.includes(ytPrefix)
               );
               return (
                 <div

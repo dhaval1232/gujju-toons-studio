@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       story:
-        description: "Story JSON path (e.g. stories/vikram_betal_part2.json)"
+        description: "Story JSON path (e.g. stories/mini_salangpur_katha.json)"
         required: true
-        default: "stories/vikram_betal_part2.json"
+        default: "stories/mini_salangpur_katha.json"
       target:
         description: "Publish target: youtube, instagram, or both"
         required: true
@@ -56,30 +56,38 @@ jobs:
             printf '%s' "$IG_CONFIG_JSON" > config/instagram.json
           fi
 
-      - name: Render Outro & Story Video via HyperFrames
+      - name: Render Matching Story Video via HyperFrames
         run: |
           mkdir -p output
-          # Render reusable outro
-          python3 scripts/generate_outro_audio.py
-          cd hf-pariksha && npm install --no-audit --no-fund >/dev/null 2>&1 || true
-          cd ..
+          STORY="${{ github.event.inputs.story }}"
 
-          if [ "${{ github.event.inputs.story }}" = "stories/bhagvan_ni_pariksha.json" ]; then
+          if [ "$STORY" = "stories/bhagvan_ni_pariksha.json" ]; then
             python3 scripts/generate_pariksha_audio.py
             mkdir -p hf-pariksha/assets
             cp build/pariksha/pariksha_audio.wav hf-pariksha/assets/pariksha_audio.wav
             cd hf-pariksha && npx --yes hyperframes@0.10.72 render -o ../output/story_body.mp4 && cd ..
-          else
+          elif [ "$STORY" = "stories/vikram_betal_part2.json" ]; then
             python3 scripts/generate_vikram_p2_audio.py
             mkdir -p hf-vikram-part2/assets
             cp build/vikram_p2/vikram_p2_audio.wav hf-vikram-part2/assets/vikram_p2_audio.wav
             cd hf-vikram-part2 && npx --yes hyperframes@0.10.72 render -o ../output/story_body.mp4 && cd ..
+          elif [ "$STORY" = "stories/mini_salangpur_katha.json" ]; then
+            python3 scripts/generate_salangpur_audio.py
+            mkdir -p hf-salangpur/assets
+            cp build/salangpur/salangpur_audio.wav hf-salangpur/assets/salangpur_audio.wav
+            cd hf-salangpur && npx --yes hyperframes@0.10.72 render -o ../output/story_body.mp4 && cd ..
+          else
+            echo "ERROR: Unsupported cloud story '$STORY'. Refusing to render wrong fallback video."
+            exit 1
           fi
 
-          # Render outro via Chrome CDP & append
-          node scripts/render_outro.mjs || cp output/story_body.mp4 output/final_with_outro.mp4
+          # Render reusable Gujju Toons outro & append
+          python3 scripts/generate_outro_audio.py
+          node scripts/render_outro.mjs || true
           if [ -f output/gujju_toons_outro.mp4 ]; then
             ./scripts/append_outro.sh output/story_body.mp4 output/final_with_outro.mp4
+          else
+            cp output/story_body.mp4 output/final_with_outro.mp4
           fi
 
       - name: Publish to YouTube / Instagram

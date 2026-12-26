@@ -4,26 +4,26 @@ import path from "node:path";
 
 export const dynamic = "force-dynamic";
 
-function getStoryTitle(storyRelPath: string): string {
+function getStoryTitles(storyRelPath: string): string[] {
   const fileName = path.basename(storyRelPath);
   const candidates = [
     path.resolve(process.cwd(), "..", "stories", fileName),
     path.resolve(process.cwd(), "stories", fileName),
   ];
   const full = candidates.find((p) => fs.existsSync(p));
-  if (!full) return fileName;
+  if (!full) return [fileName];
   try {
     const raw = JSON.parse(fs.readFileSync(full, "utf-8"));
-    return raw.title || fileName;
+    return [raw.seo?.youtubeTitle, raw.title].filter(Boolean);
   } catch {
-    return fileName;
+    return [fileName];
   }
 }
 
-async function isAlreadyOnYouTube(storyTitle: string): Promise<boolean> {
+async function isAlreadyOnYouTube(titles: string[]): Promise<boolean> {
   const apiKey = process.env.YOUTUBE_API_KEY?.trim();
   const channelId = process.env.YOUTUBE_CHANNEL_ID?.trim();
-  if (!apiKey || !channelId || !storyTitle) return false;
+  if (!apiKey || !channelId || titles.length === 0) return false;
 
   try {
     const q = channelId.startsWith("@")
@@ -42,10 +42,10 @@ async function isAlreadyOnYouTube(storyTitle: string): Promise<boolean> {
       { cache: "no-store" }
     );
     const plJson = await plRes.json();
-    const normTarget = storyTitle.replace(/[|•#]/g, " ").trim().slice(0, 18);
-    return (plJson.items || []).some((item: { snippet?: { title?: string } }) =>
-      (item.snippet?.title || "").includes(normTarget)
-    );
+    return (plJson.items || []).some((item: { snippet?: { title?: string } }) => {
+      const ytTitle = item.snippet?.title || "";
+      return titles.some((t) => ytTitle.includes(t.replace(/[|•#]/g, " ").trim().slice(0, 16)));
+    });
   } catch {
     return false;
   }
@@ -85,11 +85,11 @@ async function handleTrigger(req: NextRequest) {
 
   // Prevent duplicate YouTube uploads
   if (target === "youtube") {
-    const storyTitle = getStoryTitle(story);
-    const exists = await isAlreadyOnYouTube(storyTitle);
+    const titles = getStoryTitles(story);
+    const exists = await isAlreadyOnYouTube(titles);
     if (exists) {
       return NextResponse.json(
-        { ok: false, skipped: true, error: `"${storyTitle}" પહેલેથી YouTube પર Public છે — ફરી upload નહીં થાય.` },
+        { ok: false, skipped: true, error: `"${titles[0]}" પહેલેથી YouTube પર Public છે — ફરી upload નહીં થાય.` },
         { status: 409 }
       );
     }
