@@ -101,6 +101,27 @@ export default function StoryStudioPanel() {
     }
   };
 
+  const publishCloudVideo = async (videoName: string) => {
+    setBusy(true);
+    setErrorMsg(null);
+    setStatusMsg(`🚀 Dispatching YouTube Publish for ${videoName}...`);
+    try {
+      const res = await fetch("/api/studio/cloud-publish", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ videoName, title }),
+      });
+      const json = await res.json();
+      if (!json.ok) throw new Error(json.error);
+      setStatusMsg(`✅ YouTube Publish started for ${videoName}! Check Home Analytics in ~1 min.`);
+    } catch (e: unknown) {
+      setErrorMsg(e instanceof Error ? e.message : String(e));
+      setStatusMsg(null);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   useEffect(() => {
     loadCloudVideos();
   }, []);
@@ -630,6 +651,13 @@ export default function StoryStudioPanel() {
                   >
                     ⬇ Download
                   </a>
+                  <button
+                    onClick={() => publishCloudVideo(v.name)}
+                    disabled={busy}
+                    className="flex-1 rounded-lg bg-rose-600 py-1.5 text-xs font-bold text-white hover:bg-rose-500 disabled:opacity-40"
+                  >
+                    🚀 Publish
+                  </button>
                 </div>
               </div>
             ))}
