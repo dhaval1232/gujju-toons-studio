@@ -69,7 +69,7 @@ jobs:
           python3 - << 'PY'
           import json, os, subprocess
           from pathlib import Path
-          from scripts.publish import upload_youtube
+          from scripts.publish import publish_youtube
 
           q_path = Path("config/cloud_queue.json")
           if not q_path.exists():
@@ -91,7 +91,7 @@ jobs:
           mp4 = Path("output") / vname
           yt_title = f"{title} | #GujjuToons #Shorts"[:98]
           desc = f"{title}\n\n#GujjuToons #GujaratiStory #GujaratiCartoon #Shorts"
-          upload_youtube(mp4, yt_title, desc, ["Gujju Toons", "Gujarati Story", "2D Animation", "Shorts"])
+          publish_youtube(mp4, yt_title, desc, ["Gujju Toons", "Gujarati Story", "2D Animation", "Shorts"])
 
           items[vname]["status"] = "published"
           q_path.write_text(json.dumps(doc, indent=2, ensure_ascii=False), encoding="utf-8")

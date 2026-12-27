@@ -84,10 +84,10 @@ jobs:
           python3 - << 'PY'
           import json
           from pathlib import Path
-          from scripts.publish import upload_youtube
+          from scripts.publish import publish_youtube
           spec = json.loads(Path("build/cloud_spec.json").read_text(encoding="utf-8"))
           mp4 = Path(f"output/{spec['id']}.mp4")
           title = f"{spec.get('title', 'Gujju Toons')} | Gujarati Moral Story #Shorts #GujjuToons"[:98]
           desc = f"{spec.get('title', '')}\n\n#GujjuToons #GujaratiStory #Shorts"
-          upload_youtube(mp4, title, desc, ["Gujju Toons", "Gujarati Story", "2D Animation", "Shorts"])
+          publish_youtube(mp4, title, desc, ["Gujju Toons", "Gujarati Story", "2D Animation", "Shorts"])
           PY
