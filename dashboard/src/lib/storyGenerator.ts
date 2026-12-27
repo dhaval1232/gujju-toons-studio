@@ -46,14 +46,40 @@ const CHARACTER_PRESETS: Record<string, Record<string, unknown>> = {
 };
 
 function detectEnvironment(text: string, fallback: string): string {
+  if (/જંગલ|વૃક્ષ|સિંહ|અંધારી રાત|વન/.test(text)) return /રાત|વેતાળ|અંધાર/.test(text) ? "night_jungle" : "forest";
   if (/મંદિર|દર્શન|આરતી|પૂજા|દેવ|હનુમાન|કૃષ્ણ|અંબા/.test(text)) return "temple";
-  if (/મહેલ|રાજા|રાજકુમાર|દરબાર|સિંહાસન/.test(text)) return "palace";
-  if (/જંગલ|વૃક્ષ|સિંહ|અંધારી રાત|વેતાળ/.test(text)) return /રાત|વેતાળ/.test(text) ? "night_jungle" : "forest";
+  if (/ખેતર|વરસાદ|પાક|દુષ્કાળ|સીમા|જમીન/.test(text)) return "farm";
+  if (/દરબાર|સિંહાસન|મહેલ|રાજમહેલ|ન્યાય/.test(text)) return "palace";
   if (/નદી|પાણી|તળાવ|કૂવો/.test(text)) return "river";
-  if (/ખેતર|વરસાદ|પાક|દુષ્કાળ/.test(text)) return "farm";
   if (/બજાર|દુકાન|શેઠ/.test(text)) return "market";
   if (/આશ્રમ|ashram/i.test(text)) return "ashram";
+  if (/વેતાળ/.test(text)) return "night_jungle";
+  if (/રાજા|રાજકુમાર/.test(text)) return "palace";
   return fallback;
+}
+
+function detectSceneCharacters(text: string, selected: string[]): string[] {
+  const hasVikram = /વિક્રમ/.test(text);
+  const hasVetal = /વેતાળ/.test(text);
+  const hasFarmer = /ખેડૂત|ખેતર|સીમા/.test(text);
+  const hasKingOrCourt = /રાજા|ન્યાય|દરબાર|ફેંસલો/.test(text);
+  const hasSadhu = /સંત|સાધુ|મહારાજ/.test(text);
+  const hasWoman = /મહિલા|બહેન|માજી|માતા/.test(text);
+  const hasChild = /બાળક|છોકરો|બાળકી/.test(text);
+
+  const matched: string[] = [];
+  if (hasVikram || (hasKingOrCourt && selected.includes("king_vikram"))) matched.push("king_vikram");
+  if (hasVetal) matched.push("vetal");
+  if (hasFarmer) {
+    matched.push("farmer");
+    if (/બે ખેડૂત|બંને|ઝઘડ|વિવાદ/.test(text)) matched.push("village_man");
+  }
+  if (hasSadhu) matched.push("sadhu");
+  if (hasWoman) matched.push(selected.includes("elder_woman") ? "elder_woman" : "village_woman");
+  if (hasChild) matched.push(selected.includes("girl") ? "girl" : "boy");
+
+  if (matched.length > 0) return matched.slice(0, 3);
+  return selected.slice(0, 2);
 }
 
 function detectEmotion(text: string): string {
@@ -116,25 +142,39 @@ export function generateStorySpecTS(payload: StoryInputPayload) {
     const env = detectEnvironment(clause, defaults.environment);
     const emo = detectEmotion(clause);
     const act = detectAction(clause, emo);
-    const xPositions = charIds.length === 1 ? [540] : charIds.length === 2 ? [350, 730] : [250, 540, 830];
-    const characters = charIds.map((cid, posIdx) => ({
+    const sceneCharIds = detectSceneCharacters(clause, charIds);
+    const xPositions = sceneCharIds.length === 1 ? [540] : sceneCharIds.length === 2 ? [350, 730] : [250, 540, 830];
+    const characters = sceneCharIds.map((cid, posIdx) => ({
       characterId: cid,
       x: xPositions[posIdx],
-      y: 1290,
+      y: cid === "vetal" ? 1140 : 1290,
       scale: Number((CHARACTER_PRESETS[cid]?.scale as number) || 1),
       view: posIdx % 2 === 0 ? "threeQuarter" : "front",
       action: posIdx === 0 ? act : emo === "devotion" ? "praying" : "standing",
-      expression: emo,
-      flipX: posIdx === 1 && charIds.length >= 2,
+      expression: cid === "vetal" ? "smiling" : emo,
+      flipX: posIdx === 1 && sceneCharIds.length >= 2,
     }));
+
+    const timeOfDay = /પ્રગટ|દિવ્ય/.test(clause)
+      ? "divine"
+      : env === "night_jungle" || /રાત|અંધાર/.test(clause)
+      ? "night"
+      : defaults.timeOfDay;
+    const weather = /વરસાદ/.test(clause)
+      ? "rain"
+      : /દિવ્ય/.test(clause)
+      ? "sparkles"
+      : timeOfDay === "night"
+      ? "fireflies"
+      : defaults.weather;
 
     return {
       id: `scene_${idx + 1}`,
       title: `દૃશ્ય ${idx + 1}`,
       durationSec: perSceneSec,
       environment: env,
-      timeOfDay: /પ્રગટ|દિવ્ય/.test(clause) ? "divine" : defaults.timeOfDay,
-      weather: /વરસાદ/.test(clause) ? "rain" : /દિવ્ય/.test(clause) ? "sparkles" : defaults.weather,
+      timeOfDay,
+      weather,
       camera: cameraCycle[idx % cameraCycle.length],
       emotion: emo,
       narration: clause,

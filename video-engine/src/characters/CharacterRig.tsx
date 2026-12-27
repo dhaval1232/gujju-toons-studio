@@ -43,7 +43,9 @@ export const CharacterRig: React.FC<CharacterRigProps> = ({
   const blinkCycle = (t + seed * 0.73) % 3.4;
   const isBlinking = blinkCycle > 3.22;
 
-  // Walk / run kinematics
+  // Walk / run kinematics & Vetal hover
+  const isVetal = profile.archetype === "vetal";
+  const hoverY = isVetal ? Math.sin(t * 2.8 + seed) * 18 : 0;
   const isMoving = action === "walking" || action === "running";
   const walkSpeed = action === "running" ? 11.5 : 6.2;
   const walkSwing = isMoving ? Math.sin(t * walkSpeed + seed) : 0;
@@ -143,7 +145,7 @@ export const CharacterRig: React.FC<CharacterRigProps> = ({
         </linearGradient>
       </defs>
 
-      <g transform={`translate(0, ${-walkBob + sitOffset})`}>
+      <g transform={`translate(0, ${-walkBob + sitOffset + hoverY})`}>
         {/* LEGS */}
         <g transform="translate(-20, -110)">
           <g transform={`rotate(${legLeftAngle})`}>
@@ -483,8 +485,8 @@ export const CharacterRig: React.FC<CharacterRigProps> = ({
                 </g>
               )}
               {profile.accessory === "sword" && (
-                <g transform="translate(4, 54) rotate(-35)">
-                  <rect x="-4" y="-85" width="8" height="82" rx="3" fill="#dfe6e9" stroke={OUTLINE} strokeWidth="2.5" />
+                <g transform={`translate(4, 54) rotate(${-(rightArmAngle + rightForearmAngle) - 25})`}>
+                  <rect x="-4" y="-95" width="8" height="92" rx="3" fill="#dfe6e9" stroke={OUTLINE} strokeWidth="2.5" />
                   <rect x="-14" y="-5" width="28" height="7" rx="3" fill="#f1c40f" stroke={OUTLINE} strokeWidth="2" />
                 </g>
               )}
