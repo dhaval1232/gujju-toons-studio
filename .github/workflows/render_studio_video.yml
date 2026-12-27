@@ -84,10 +84,14 @@ jobs:
           python3 - << 'PY'
           import json
           from pathlib import Path
+          from engine.seo import build_youtube_metadata
           from scripts.publish import publish_youtube
           spec = json.loads(Path("build/cloud_spec.json").read_text(encoding="utf-8"))
           mp4 = Path(f"output/{spec['id']}.mp4")
-          title = f"{spec.get('title', 'Gujju Toons')} | Gujarati Moral Story #Shorts #GujjuToons"[:98]
-          desc = f"{spec.get('title', '')}\n\n#GujjuToons #GujaratiStory #Shorts"
-          publish_youtube(mp4, title, desc, ["Gujju Toons", "Gujarati Story", "2D Animation", "Shorts"])
+          yt_title, desc, tags = build_youtube_metadata(
+              spec.get("title", "Gujju Toons"),
+              spec.get("topic", ""),
+              spec.get("category", "devotional"),
+          )
+          publish_youtube(mp4, yt_title, desc, tags)
           PY

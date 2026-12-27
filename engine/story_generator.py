@@ -336,20 +336,24 @@ GUJARATI_TEMPLATE_STORIES: Dict[str, List[Dict[str, str]]] = {
 
 def _detect_environment(text: str, default_env: str) -> str:
     lowered = text.lower()
+    if any(k in text for k in ["જંગલ", "વૃક્ષ", "સિંહ", "અંધારી રાત", "વન"]):
+        return "night_jungle" if any(k in text for k in ["રાત", "વેતાળ", "અંધાર"]) else "forest"
     if any(k in text for k in ["મંદિર", "દર્શન", "આરતી", "પૂજા", "દેવ", "હનુમાન", "કૃષ્ણ", "અંબા"]):
         return "temple"
-    if any(k in text for k in ["મહેલ", "રાજા", "રાજકુમાર", "દરબાર", "સિંહાસન"]):
+    if any(k in text for k in ["ખેતર", "વરસાદ", "પાક", "દુષ્કાળ", "સીમા", "જમીન"]):
+        return "farm"
+    if any(k in text for k in ["દરબાર", "સિંહાસન", "મહેલ", "રાજમહેલ", "ન્યાય"]):
         return "palace"
-    if any(k in text for k in ["જંગલ", "વૃક્ષ", "સિંહ", "અંધારી રાત", "વેતાળ"]):
-        return "night_jungle" if "રાત" in text or "વેતાળ" in text else "forest"
     if any(k in text for k in ["નદી", "પાણી", "તળાવ", "કૂવો"]):
         return "river"
-    if any(k in text for k in ["ખેતર", "વરસાદ", "પાક", "દુષ્કાળ"]):
-        return "farm"
     if any(k in text for k in ["બજાર", "દુકાન", "શેઠ"]):
         return "market"
     if "ashram" in lowered or "આશ્રમ" in text:
         return "ashram"
+    if "વેતાળ" in text:
+        return "night_jungle"
+    if any(k in text for k in ["રાજા", "રાજકુમાર"]):
+        return "palace"
     return default_env
 
 

@@ -69,6 +69,7 @@ jobs:
           python3 - << 'PY'
           import json, os, subprocess
           from pathlib import Path
+          from engine.seo import build_youtube_metadata
           from scripts.publish import publish_youtube
 
           q_path = Path("config/cloud_queue.json")
@@ -89,9 +90,8 @@ jobs:
           Path("output").mkdir(exist_ok=True)
           subprocess.run(["gh", "release", "download", "studio-renders", "-p", vname, "-D", "output/"], check=True)
           mp4 = Path("output") / vname
-          yt_title = f"{title} | #GujjuToons #Shorts"[:98]
-          desc = f"{title}\n\n#GujjuToons #GujaratiStory #GujaratiCartoon #Shorts"
-          publish_youtube(mp4, yt_title, desc, ["Gujju Toons", "Gujarati Story", "2D Animation", "Shorts"])
+          yt_title, desc, tags = build_youtube_metadata(title)
+          publish_youtube(mp4, yt_title, desc, tags)
 
           items[vname]["status"] = "published"
           q_path.write_text(json.dumps(doc, indent=2, ensure_ascii=False), encoding="utf-8")

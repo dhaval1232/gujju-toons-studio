@@ -77,6 +77,30 @@ export default function DashboardPage() {
   const [triggerMsg, setTriggerMsg] = useState<string | null>(null);
   const [activeVideo, setActiveVideo] = useState<VideoItem | null>(null);
   const [activeTab, setActiveTab] = useState<"analytics" | "studio">("analytics");
+  const [compHandle, setCompHandle] = useState("");
+  const [compLoading, setCompLoading] = useState(false);
+  const [compError, setCompError] = useState<string | null>(null);
+  const [compData, setCompData] = useState<{
+    channel: { title: string; subscribers: number; totalViews: number; videoCount: number };
+    videos: Array<{ id: string; title: string; views: number; likes: number; publishedAt: string; tags: string[] }>;
+  } | null>(null);
+
+  const analyzeCompetitor = async () => {
+    if (!compHandle.trim()) return;
+    setCompLoading(true);
+    setCompError(null);
+    try {
+      const res = await fetch(`/api/competitors?handle=${encodeURIComponent(compHandle.trim())}`);
+      const json = await res.json();
+      if (!json.ok) throw new Error(json.error);
+      setCompData(json);
+    } catch (e: unknown) {
+      setCompError(e instanceof Error ? e.message : String(e));
+      setCompData(null);
+    } finally {
+      setCompLoading(false);
+    }
+  };
 
   const load = async () => {
     setLoading(true);
@@ -277,6 +301,68 @@ export default function DashboardPage() {
           </div>
         </section>
       )}
+
+      {/* Simple 4-Step Guide + Competitor Channel Analyzer */}
+      <section className="mb-8 grid gap-6 lg:grid-cols-2">
+        <div className="rounded-2xl border border-white/10 bg-white/5 p-6">
+          <h2 className="mb-3 text-base font-bold text-amber-200">
+            📌 કેવી રીતે વાપરવું (Simple 4-Step Flow)
+          </h2>
+          <ol className="space-y-2 text-xs text-slate-300">
+            <li><span className="font-bold text-white">1. 🎬 2D Studio:</span> ફક્ત Title, Topic અને Gujarati Script નાખો (Characters &amp; Scenes auto બનશે).</li>
+            <li><span className="font-bold text-white">2. ☁️ Cloud Render:</span> &quot;Cloud Render MP4&quot; દબાવો (~3 મિનિટમાં 1080×1920 વીડિયો તૈયાર થશે).</li>
+            <li><span className="font-bold text-white">3. ▶ Watch &amp; ✅ Approve:</span> નીચે વીડિયો જોઈને <b>Approve</b> (Schedule માટે), <b>Reject</b>, અથવા <b>Regenerate</b> કરો.</li>
+            <li><span className="font-bold text-white">4. 🚀 Upload / Schedule:</span> Approved વીડિયો <b>7:30 AM / 6:30 PM</b> પર auto-upload થશે અથવા <b>Upload Now</b> દબાવો.</li>
+          </ol>
+        </div>
+
+        <div className="rounded-2xl border border-white/10 bg-white/5 p-6 space-y-3">
+          <h2 className="text-base font-bold text-amber-200">
+            🔍 Competitor Channel Analyzer (YouTube)
+          </h2>
+          <div className="flex gap-2">
+            <input
+              value={compHandle}
+              onChange={(e) => setCompHandle(e.target.value)}
+              placeholder="@ChannelHandle અથવા Channel URL નાખો..."
+              className="flex-1 rounded-xl border border-white/15 bg-black/30 px-3 py-2 text-xs text-white"
+            />
+            <button
+              onClick={analyzeCompetitor}
+              disabled={compLoading}
+              className="rounded-xl bg-amber-400 px-4 py-2 text-xs font-bold text-black hover:bg-amber-300 disabled:opacity-50"
+            >
+              {compLoading ? "Checking..." : "Analyze"}
+            </button>
+          </div>
+          {compError && <p className="text-xs text-rose-300">{compError}</p>}
+          {compData && (
+            <div className="space-y-2 pt-1 text-xs">
+              <div className="flex flex-wrap gap-3 rounded-xl bg-black/30 p-3 text-amber-200">
+                <span className="font-bold">{compData.channel.title}</span>
+                <span>👥 {compData.channel.subscribers.toLocaleString()}</span>
+                <span>👁 {compData.channel.totalViews.toLocaleString()}</span>
+                <span>🎬 {compData.channel.videoCount} videos</span>
+              </div>
+              <div className="max-h-40 space-y-1.5 overflow-y-auto">
+                {compData.videos.slice(0, 5).map((cv) => (
+                  <div key={cv.id} className="rounded-lg bg-black/25 p-2">
+                    <p className="truncate font-semibold text-white">{cv.title}</p>
+                    <p className="text-[11px] text-slate-400">
+                      👁 {cv.views.toLocaleString()} • ❤️ {cv.likes.toLocaleString()} • {cv.publishedAt}
+                    </p>
+                    {cv.tags.length > 0 && (
+                      <p className="truncate text-[10px] text-emerald-300/80">
+                        Tags: {cv.tags.join(", ")}
+                      </p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      </section>
 
       {/* Video Gallery (Watch Directly Inside Dashboard!) */}
       <section className="mb-8 grid gap-6 lg:grid-cols-2">
