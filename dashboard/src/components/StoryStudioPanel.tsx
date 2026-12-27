@@ -1,6 +1,13 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+
+interface CloudVideoItem {
+  name: string;
+  url: string;
+  sizeMb: number;
+  updatedAt: string;
+}
 
 interface SceneDraft {
   id: string;
@@ -79,7 +86,24 @@ export default function StoryStudioPanel() {
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
   const [publishYoutube, setPublishYoutube] = useState(false);
   const [cloudUrl, setCloudUrl] = useState<string | null>(null);
+  const [cloudVideos, setCloudVideos] = useState<CloudVideoItem[]>([]);
   const scenesRef = useRef<HTMLDivElement | null>(null);
+
+  const loadCloudVideos = async () => {
+    try {
+      const res = await fetch("/api/studio/cloud-render?list=1");
+      const json = await res.json();
+      if (json.ok && Array.isArray(json.videos)) {
+        setCloudVideos(json.videos);
+      }
+    } catch {
+      // ignore
+    }
+  };
+
+  useEffect(() => {
+    loadCloudVideos();
+  }, []);
 
   const toggleChar = (id: string) => {
     setSelectedChars((prev) =>
@@ -554,6 +578,60 @@ export default function StoryStudioPanel() {
           </div>
         </div>
       )}
+
+      {/* Always-visible Cloud Rendered Videos Library */}
+      <div className="rounded-2xl border border-white/10 bg-white/5 p-6 space-y-4">
+        <div className="flex items-center justify-between">
+          <h2 className="text-lg font-bold text-amber-200">
+            ☁️ Cloud Rendered Videos ({cloudVideos.length})
+          </h2>
+          <button
+            onClick={loadCloudVideos}
+            className="rounded-lg border border-white/15 bg-white/5 px-3 py-1 text-xs text-purple-200 hover:bg-white/10"
+          >
+            ↻ Refresh List
+          </button>
+        </div>
+
+        {cloudVideos.length === 0 ? (
+          <p className="text-xs text-purple-200/70">
+            No cloud-rendered MP4s found yet. Click &quot;☁️ Cloud Render MP4&quot; to generate one!
+          </p>
+        ) : (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {cloudVideos.map((v) => (
+              <div key={v.name} className="rounded-xl border border-white/10 bg-black/30 p-4 space-y-3">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-bold text-white truncate">{v.name}</span>
+                  <span className="text-amber-300">{v.sizeMb} MB</span>
+                </div>
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => setVideoUrl(v.url)}
+                    className="flex-1 rounded-lg bg-purple-600 py-1.5 text-xs font-semibold text-white hover:bg-purple-500"
+                  >
+                    ▶ Watch
+                  </button>
+                  <a
+                    href={v.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex-1 rounded-lg bg-amber-400 py-1.5 text-center text-xs font-bold text-black hover:bg-amber-300"
+                  >
+                    ⬇ Download
+                  </a>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {!spec && videoUrl && (
+          <div className="pt-4 max-w-sm">
+            <video src={videoUrl} controls className="w-full rounded-xl border border-white/15 bg-black" />
+          </div>
+        )}
+      </div>
     </div>
   );
 }

@@ -78,6 +78,33 @@ export async function POST(req: NextRequest) {
 export async function GET(req: NextRequest) {
   const { token, repo } = getGitHubConfig();
   const storyId = req.nextUrl.searchParams.get("storyId") || "";
+  const listMode = req.nextUrl.searchParams.get("list") === "1";
+
+  if (listMode) {
+    const headers: Record<string, string> = {
+      Accept: "application/vnd.github+json",
+      "X-GitHub-Api-Version": "2022-11-28",
+    };
+    if (token) headers.Authorization = `Bearer ${token}`;
+    const relRes = await fetch(
+      `https://api.github.com/repos/${repo}/releases/tags/studio-renders`,
+      { headers, cache: "no-store" }
+    );
+    if (!relRes.ok) {
+      return NextResponse.json({ ok: true, videos: [] });
+    }
+    const rel = await relRes.json();
+    const videos = (rel.assets || [])
+      .filter((a: { name?: string }) => (a.name || "").endsWith(".mp4"))
+      .map((a: { name: string; browser_download_url: string; size: number; updated_at: string }) => ({
+        name: a.name,
+        url: a.browser_download_url,
+        sizeMb: Number((a.size / (1024 * 1024)).toFixed(1)),
+        updatedAt: a.updated_at,
+      }));
+    return NextResponse.json({ ok: true, videos });
+  }
+
   if (!token) {
     return NextResponse.json({ ok: false, error: "GITHUB_PAT missing" }, { status: 500 });
   }
