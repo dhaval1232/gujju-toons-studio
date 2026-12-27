@@ -1,3 +1,8 @@
 {
-  "crons": []
+  "crons": [
+    {
+      "path": "/api/trigger-publish?story=stories/vikram_betal_part2.json&target=youtube",
+      "schedule": "0 13 * * *"
+    }
+  ]
 }

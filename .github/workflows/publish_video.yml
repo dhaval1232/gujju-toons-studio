@@ -3,7 +3,6 @@ name: Gujju Toons Cloud Render & Publish
 on:
   schedule:
     - cron: "0 2 * * *"   # 7:30 AM IST
-    - cron: "0 13 * * *"  # 6:30 PM IST
   workflow_dispatch:
     inputs:
       story:
