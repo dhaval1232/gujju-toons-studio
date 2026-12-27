@@ -1,6 +1,9 @@
 name: Gujju Toons Cloud Render & Publish
 
 on:
+  schedule:
+    - cron: "0 2 * * *"   # 7:30 AM IST
+    - cron: "0 13 * * *"  # 6:30 PM IST
   workflow_dispatch:
     inputs:
       story:
@@ -59,7 +62,7 @@ jobs:
       - name: Render Matching Story Video via HyperFrames
         run: |
           mkdir -p output
-          STORY="${{ github.event.inputs.story }}"
+          STORY="${{ github.event.inputs.story || 'stories/vikram_betal_part2.json' }}"
 
           if [ "$STORY" = "stories/bhagvan_ni_pariksha.json" ]; then
             python3 scripts/generate_pariksha_audio.py
@@ -93,10 +96,11 @@ jobs:
       - name: Publish to YouTube / Instagram
         run: |
           FLAGS=""
-          if [ "${{ github.event.inputs.target }}" = "youtube" ] || [ "${{ github.event.inputs.target }}" = "both" ]; then
+          TARGET="${{ github.event.inputs.target || 'youtube' }}"
+          if [ "$TARGET" = "youtube" ] || [ "$TARGET" = "both" ]; then
             FLAGS="$FLAGS --youtube"
           fi
-          if [ "${{ github.event.inputs.target }}" = "instagram" ] || [ "${{ github.event.inputs.target }}" = "both" ]; then
+          if [ "$TARGET" = "instagram" ] || [ "$TARGET" = "both" ]; then
             FLAGS="$FLAGS --instagram"
           fi
           python3 scripts/run_pipeline.py \
