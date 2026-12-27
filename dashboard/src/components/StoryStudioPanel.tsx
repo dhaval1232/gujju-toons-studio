@@ -152,6 +152,27 @@ export default function StoryStudioPanel() {
     }
   };
 
+  const uploadNow = async (videoName: string, savedTitle?: string) => {
+    setBusy(true);
+    setErrorMsg(null);
+    setStatusMsg(`🚀 Uploading ${videoName} to YouTube Shorts right now...`);
+    try {
+      const res = await fetch("/api/studio/cloud-publish", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ videoName, title: savedTitle || title }),
+      });
+      const json = await res.json();
+      if (!json.ok) throw new Error(json.error);
+      setStatusMsg(`✅ Upload started for ${videoName}! It will appear on YouTube Shorts in ~1 min.`);
+    } catch (e: unknown) {
+      setErrorMsg(e instanceof Error ? e.message : String(e));
+      setStatusMsg(null);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   useEffect(() => {
     loadCloudVideos();
   }, []);
@@ -706,6 +727,15 @@ export default function StoryStudioPanel() {
                     >
                       🔄 Regenerate
                     </button>
+                    {qStatus === "approved" && (
+                      <button
+                        onClick={() => uploadNow(v.name, queueMap[v.name]?.title)}
+                        disabled={busy}
+                        className="col-span-2 rounded-lg bg-sky-500 py-1.5 text-xs font-bold text-black hover:bg-sky-400 disabled:opacity-40"
+                      >
+                        🚀 Upload Now to YouTube
+                      </button>
+                    )}
                   </div>
                 </div>
               );
