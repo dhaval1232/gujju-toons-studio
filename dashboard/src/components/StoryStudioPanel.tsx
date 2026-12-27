@@ -87,33 +87,63 @@ export default function StoryStudioPanel() {
   const [publishYoutube, setPublishYoutube] = useState(false);
   const [cloudUrl, setCloudUrl] = useState<string | null>(null);
   const [cloudVideos, setCloudVideos] = useState<CloudVideoItem[]>([]);
+  const [queueMap, setQueueMap] = useState<Record<string, { status: string; title?: string }>>({});
   const scenesRef = useRef<HTMLDivElement | null>(null);
 
   const loadCloudVideos = async () => {
     try {
-      const res = await fetch("/api/studio/cloud-render?list=1");
-      const json = await res.json();
-      if (json.ok && Array.isArray(json.videos)) {
-        setCloudVideos(json.videos);
-      }
+      const [vRes, qRes] = await Promise.all([
+        fetch("/api/studio/cloud-render?list=1"),
+        fetch("/api/studio/cloud-queue"),
+      ]);
+      const vJson = await vRes.json();
+      const qJson = await qRes.json();
+      if (vJson.ok && Array.isArray(vJson.videos)) setCloudVideos(vJson.videos);
+      if (qJson.ok && qJson.items) setQueueMap(qJson.items);
     } catch {
       // ignore
     }
   };
 
-  const publishCloudVideo = async (videoName: string) => {
+  const handleQueueAction = async (
+    action: "approve" | "reject" | "regenerate",
+    videoName: string
+  ) => {
     setBusy(true);
     setErrorMsg(null);
-    setStatusMsg(`🚀 Dispatching YouTube Publish for ${videoName}...`);
+    setStatusMsg(
+      action === "approve"
+        ? `✅ Approving ${videoName} for scheduled upload...`
+        : action === "reject"
+        ? `❌ Rejecting ${videoName} (will not publish)...`
+        : `🔄 Deleting ${videoName} and starting fresh render...`
+    );
     try {
-      const res = await fetch("/api/studio/cloud-publish", {
+      const res = await fetch("/api/studio/cloud-queue", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ videoName, title }),
+        body: JSON.stringify({
+          action,
+          videoName,
+          title,
+          spec: action === "regenerate" ? spec : undefined,
+        }),
       });
       const json = await res.json();
       if (!json.ok) throw new Error(json.error);
-      setStatusMsg(`✅ YouTube Publish started for ${videoName}! Check Home Analytics in ~1 min.`);
+      if (json.items) setQueueMap(json.items);
+      if (action === "regenerate") {
+        setCloudVideos((prev) => prev.filter((v) => v.name !== videoName));
+        setStatusMsg(
+          json.dispatched
+            ? `🔄 Deleted ${videoName} and started a new Cloud Render! Check back in ~3 min.`
+            : `🗑 Deleted ${videoName}. Generate a story above & click Cloud Render to make a new one.`
+        );
+      } else if (action === "approve") {
+        setStatusMsg(`✅ ${videoName} Approved! It will auto-upload on the next schedule (7:30 AM / 6:30 PM).`);
+      } else {
+        setStatusMsg(`❌ ${videoName} Rejected — it will NOT be published.`);
+      }
     } catch (e: unknown) {
       setErrorMsg(e instanceof Error ? e.message : String(e));
       setStatusMsg(null);
@@ -630,37 +660,56 @@ export default function StoryStudioPanel() {
           </p>
         ) : (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {cloudVideos.map((v) => (
-              <div key={v.name} className="rounded-xl border border-white/10 bg-black/30 p-4 space-y-3">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-bold text-white truncate">{v.name}</span>
-                  <span className="text-amber-300">{v.sizeMb} MB</span>
+            {cloudVideos.map((v) => {
+              const qStatus = queueMap[v.name]?.status || "pending";
+              const badgeColor =
+                qStatus === "approved"
+                  ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/40"
+                  : qStatus === "rejected"
+                  ? "bg-rose-500/20 text-rose-300 border-rose-500/40"
+                  : qStatus === "published"
+                  ? "bg-sky-500/20 text-sky-300 border-sky-500/40"
+                  : "bg-amber-500/20 text-amber-300 border-amber-500/40";
+              return (
+                <div key={v.name} className="rounded-xl border border-white/10 bg-black/30 p-4 space-y-3">
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className="font-bold text-white truncate">{v.name}</span>
+                    <span className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase ${badgeColor}`}>
+                      {qStatus}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      onClick={() => setVideoUrl(v.url)}
+                      className="rounded-lg bg-purple-600 py-1.5 text-xs font-semibold text-white hover:bg-purple-500"
+                    >
+                      ▶ Watch
+                    </button>
+                    <button
+                      onClick={() => handleQueueAction("approve", v.name)}
+                      disabled={busy || qStatus === "approved" || qStatus === "published"}
+                      className="rounded-lg bg-emerald-600 py-1.5 text-xs font-bold text-white hover:bg-emerald-500 disabled:opacity-40"
+                    >
+                      ✅ Approve
+                    </button>
+                    <button
+                      onClick={() => handleQueueAction("reject", v.name)}
+                      disabled={busy || qStatus === "rejected" || qStatus === "published"}
+                      className="rounded-lg bg-rose-700 py-1.5 text-xs font-bold text-white hover:bg-rose-600 disabled:opacity-40"
+                    >
+                      ❌ Reject
+                    </button>
+                    <button
+                      onClick={() => handleQueueAction("regenerate", v.name)}
+                      disabled={busy}
+                      className="rounded-lg bg-amber-500 py-1.5 text-xs font-bold text-black hover:bg-amber-400 disabled:opacity-40"
+                    >
+                      🔄 Regenerate
+                    </button>
+                  </div>
                 </div>
-                <div className="flex gap-2">
-                  <button
-                    onClick={() => setVideoUrl(v.url)}
-                    className="flex-1 rounded-lg bg-purple-600 py-1.5 text-xs font-semibold text-white hover:bg-purple-500"
-                  >
-                    ▶ Watch
-                  </button>
-                  <a
-                    href={v.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="flex-1 rounded-lg bg-amber-400 py-1.5 text-center text-xs font-bold text-black hover:bg-amber-300"
-                  >
-                    ⬇ Download
-                  </a>
-                  <button
-                    onClick={() => publishCloudVideo(v.name)}
-                    disabled={busy}
-                    className="flex-1 rounded-lg bg-rose-600 py-1.5 text-xs font-bold text-white hover:bg-rose-500 disabled:opacity-40"
-                  >
-                    🚀 Publish
-                  </button>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
 
