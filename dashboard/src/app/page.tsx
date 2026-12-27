@@ -76,7 +76,7 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [triggerMsg, setTriggerMsg] = useState<string | null>(null);
   const [activeVideo, setActiveVideo] = useState<VideoItem | null>(null);
-  const [activeTab, setActiveTab] = useState<"analytics" | "studio">("studio");
+  const [activeTab, setActiveTab] = useState<"analytics" | "studio">("analytics");
 
   const load = async () => {
     setLoading(true);
@@ -121,63 +121,69 @@ export default function DashboardPage() {
   const ytLikesTotal = (data?.youtube.recentVideos || []).reduce((s, v) => s + v.likes, 0);
   const ytViewsTotal = data?.youtube.totalViews || 0;
   const engRate = ytViewsTotal > 0 ? ((ytLikesTotal / ytViewsTotal) * 100).toFixed(1) : "0.0";
+  const chartVideos = (data?.youtube.recentVideos || []).slice(0, 6).reverse();
+  const maxChartViews = Math.max(10, ...chartVideos.map((v) => v.views));
 
   return (
-    <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+    <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
       {/* Pro Studio Header */}
-      <header className="mb-8 flex flex-col justify-between gap-4 rounded-3xl border border-amber-400/25 bg-gradient-to-r from-[#1a0e36] via-[#2c124d] to-[#471336] p-6 shadow-2xl sm:flex-row sm:items-center">
+      <header className="mb-8 flex flex-col justify-between gap-4 rounded-3xl border border-white/10 bg-gradient-to-br from-[#141126] via-[#1c1338] to-[#2e1233] p-6 shadow-2xl backdrop-blur-xl sm:flex-row sm:items-center">
         <div className="flex items-center gap-4">
           <img
             src="/logo.png"
             alt="Gujju Toons"
-            className="h-16 w-16 rounded-2xl bg-black/30 p-1 shadow-lg ring-2 ring-amber-400/40"
+            className="h-14 w-14 rounded-2xl bg-black/40 p-1 shadow-lg ring-2 ring-amber-400/50"
           />
           <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-2xl font-extrabold tracking-tight text-amber-300 sm:text-3xl">
-                Gujju Toons Pro Studio
+            <div className="flex items-center gap-2.5">
+              <h1 className="text-xl font-extrabold tracking-tight text-white sm:text-2xl">
+                Gujju Toons <span className="text-amber-400">Pro Studio</span>
               </h1>
-              <span className="rounded-full bg-amber-400/20 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-200 ring-1 ring-amber-400/40">
-                Cloud
+              <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-300 ring-1 ring-emerald-500/30">
+                Live
               </span>
             </div>
-            <p className="text-sm text-purple-200/80">
-              @GujjuToons • Live Analytics, Inline Video Player &amp; Cloud Auto-Publish
+            <p className="mt-0.5 text-xs text-slate-300/80 sm:text-sm">
+              @GujjuToons • Creator Analytics, Auto-Schedule &amp; 2D Cartoon Generator
             </p>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-xl border border-white/15 bg-black/30 p-1">
-            <button
-              onClick={() => setActiveTab("studio")}
-              className={`rounded-lg px-3 py-1 text-xs font-semibold transition ${
-                activeTab === "studio" ? "bg-amber-400 text-black" : "text-purple-200/80 hover:text-white"
-              }`}
-            >
-              🎬 2D Cartoon Studio
-            </button>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="inline-flex rounded-2xl border border-white/10 bg-black/40 p-1">
             <button
               onClick={() => setActiveTab("analytics")}
-              className={`rounded-lg px-3 py-1 text-xs font-semibold transition ${
-                activeTab === "analytics" ? "bg-amber-400 text-black" : "text-purple-200/80 hover:text-white"
+              className={`rounded-xl px-3.5 py-1.5 text-xs font-bold transition ${
+                activeTab === "analytics"
+                  ? "bg-amber-400 text-black shadow"
+                  : "text-slate-300 hover:text-white"
               }`}
             >
-              📊 Analytics &amp; Publish
+              📊 Home Analytics
+            </button>
+            <button
+              onClick={() => setActiveTab("studio")}
+              className={`rounded-xl px-3.5 py-1.5 text-xs font-bold transition ${
+                activeTab === "studio"
+                  ? "bg-amber-400 text-black shadow"
+                  : "text-slate-300 hover:text-white"
+              }`}
+            >
+              🎬 2D Studio
             </button>
           </div>
           {data && (
             <>
-              <StatusBadge mode={data.youtube.mode} label="YouTube" />
-              <StatusBadge mode={data.instagram.mode} label="Instagram" />
+              <StatusBadge mode={data.youtube.mode} label="YT" />
+              <StatusBadge mode={data.instagram.mode} label="IG" />
             </>
           )}
           <button
             onClick={load}
             disabled={loading}
-            className="rounded-xl border border-amber-400/40 bg-amber-400/15 px-4 py-1.5 text-xs font-semibold text-amber-200 transition hover:bg-amber-400/25 disabled:opacity-50"
+            className="rounded-xl border border-white/15 bg-white/5 px-3.5 py-1.5 text-xs font-semibold text-slate-200 transition hover:bg-white/10 disabled:opacity-50"
           >
-            {loading ? "Refreshing..." : "↻ Refresh"}
+            {loading ? "Syncing..." : "↻ Sync"}
           </button>
         </div>
       </header>
@@ -215,12 +221,62 @@ export default function DashboardPage() {
           </p>
           <p className="mt-1 text-xs text-pink-300/80">{data?.instagram.mediaCount ?? 0} Reels</p>
         </div>
-        <div className="col-span-2 rounded-2xl border border-amber-400/20 bg-amber-500/10 p-5 lg:col-span-1">
+        <div className="col-span-2 rounded-2xl border border-amber-400/25 bg-gradient-to-br from-amber-500/15 to-orange-500/5 p-5 lg:col-span-1">
           <p className="text-xs font-medium text-amber-200/80">Daily Schedule (IST)</p>
           <p className="mt-2 text-lg font-bold text-amber-300">7:30 AM • 6:30 PM</p>
-          <p className="mt-1 text-xs text-amber-100/70">Vercel Cron → GitHub</p>
+          <p className="mt-1 text-xs text-amber-100/70">GitHub (AM) + Vercel (PM)</p>
         </div>
       </section>
+
+      {/* Pro Performance Bar Chart */}
+      {chartVideos.length > 0 && (
+        <section className="mb-8 rounded-3xl border border-white/10 bg-[#12101f]/90 p-6 shadow-xl">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-base font-bold text-white sm:text-lg">
+                Shorts Performance Overview (Views)
+              </h2>
+              <p className="text-xs text-slate-400">
+                Real-time views across your latest {chartVideos.length} YouTube Shorts
+              </p>
+            </div>
+            <button
+              onClick={() => setActiveTab("studio")}
+              className="rounded-xl bg-amber-400 px-4 py-2 text-xs font-bold text-black shadow transition hover:bg-amber-300"
+            >
+              + Create New 2D Video
+            </button>
+          </div>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+            {chartVideos.map((v) => {
+              const pct = Math.max(8, Math.round((v.views / maxChartViews) * 100));
+              return (
+                <button
+                  key={v.id}
+                  onClick={() => !v.id.startsWith("demo-") && setActiveVideo(v)}
+                  className="group flex flex-col justify-end rounded-2xl border border-white/10 bg-black/30 p-3 text-left transition hover:border-amber-400/40"
+                >
+                  <div className="mb-2 flex items-baseline justify-between">
+                    <span className="text-lg font-extrabold text-amber-300">
+                      {v.views.toLocaleString()}
+                    </span>
+                    <span className="text-[11px] text-rose-300">❤️ {v.likes}</span>
+                  </div>
+                  <div className="h-20 w-full flex items-end rounded-lg bg-white/5 p-1">
+                    <div
+                      style={{ height: `${pct}%` }}
+                      className="w-full rounded-md bg-gradient-to-t from-amber-500 to-rose-400 transition-all group-hover:brightness-110"
+                    />
+                  </div>
+                  <p className="mt-2 truncate text-[11px] font-medium text-slate-300">
+                    {v.title}
+                  </p>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       {/* Video Gallery (Watch Directly Inside Dashboard!) */}
       <section className="mb-8 grid gap-6 lg:grid-cols-2">
