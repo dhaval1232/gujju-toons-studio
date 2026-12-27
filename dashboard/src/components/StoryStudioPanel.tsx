@@ -69,7 +69,7 @@ export default function StoryStudioPanel() {
   const [script, setScript] = useState("");
   const [category, setCategory] = useState("devotional");
   const [duration, setDuration] = useState(60);
-  const [selectedChars, setSelectedChars] = useState<string[]>(["sadhu", "village_woman", "boy"]);
+  const [selectedChars, setSelectedChars] = useState<string[]>([]);
   const [voiceId, setVoiceId] = useState("gu-IN-NiranjanNeural");
   const [voiceSpeed, setVoiceSpeed] = useState("+22%");
   const [aspectRatio, setAspectRatio] = useState("9:16");
@@ -303,7 +303,7 @@ export default function StoryStudioPanel() {
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="block text-xs text-purple-200/70 mb-1">Category</label>
               <select
@@ -329,54 +329,64 @@ export default function StoryStudioPanel() {
                 className="w-full rounded-xl border border-white/15 bg-black/30 px-3 py-2 text-xs text-white"
               />
             </div>
-            <div>
-              <label className="block text-xs text-purple-200/70 mb-1">Format</label>
-              <select
-                value={aspectRatio}
-                onChange={(e) => setAspectRatio(e.target.value)}
-                className="w-full rounded-xl border border-white/15 bg-[#1b0f32] px-2.5 py-2 text-xs text-white"
-              >
-                <option value="9:16">9:16 Reels/Shorts</option>
-                <option value="16:9">16:9 YouTube</option>
-                <option value="1:1">1:1 Square</option>
-              </select>
-            </div>
-            <div>
-              <label className="block text-xs text-purple-200/70 mb-1">FPS</label>
-              <select
-                value={fps}
-                onChange={(e) => setFps(Number(e.target.value))}
-                className="w-full rounded-xl border border-white/15 bg-[#1b0f32] px-2.5 py-2 text-xs text-white"
-              >
-                <option value={30}>30 FPS</option>
-                <option value={24}>24 FPS</option>
-                <option value={60}>60 FPS</option>
-              </select>
-            </div>
           </div>
-
-          <div>
-            <label className="block text-xs text-purple-200/70 mb-2">Characters (up to 3)</label>
-            <div className="flex flex-wrap gap-2">
-              {CHARACTERS.map((ch) => {
-                const active = selectedChars.includes(ch.id);
-                return (
-                  <button
-                    key={ch.id}
-                    type="button"
-                    onClick={() => toggleChar(ch.id)}
-                    className={`rounded-full border px-3 py-1 text-xs font-medium transition ${
-                      active
-                        ? "border-amber-400 bg-amber-400/20 text-amber-200"
-                        : "border-white/15 bg-black/20 text-purple-200/70"
-                    }`}
+          <details className="rounded-xl border border-white/10 bg-black/20 p-3">
+            <summary className="cursor-pointer text-xs font-semibold text-amber-200/90">
+              ⚙️ Advanced: Format, FPS &amp; Manual Characters (Auto-detected from script by default)
+            </summary>
+            <div className="mt-3 space-y-3">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs text-purple-200/70 mb-1">Format</label>
+                  <select
+                    value={aspectRatio}
+                    onChange={(e) => setAspectRatio(e.target.value)}
+                    className="w-full rounded-xl border border-white/15 bg-[#1b0f32] px-2.5 py-2 text-xs text-white"
                   >
-                    {ch.label}
-                  </button>
-                );
-              })}
+                    <option value="9:16">9:16 Reels/Shorts</option>
+                    <option value="16:9">16:9 YouTube</option>
+                    <option value="1:1">1:1 Square</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs text-purple-200/70 mb-1">FPS</label>
+                  <select
+                    value={fps}
+                    onChange={(e) => setFps(Number(e.target.value))}
+                    className="w-full rounded-xl border border-white/15 bg-[#1b0f32] px-2.5 py-2 text-xs text-white"
+                  >
+                    <option value={30}>30 FPS</option>
+                    <option value={24}>24 FPS</option>
+                    <option value={60}>60 FPS</option>
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label className="block text-xs text-purple-200/70 mb-2">
+                  Override Characters (leave empty for Auto)
+                </label>
+                <div className="flex flex-wrap gap-2">
+                  {CHARACTERS.map((ch) => {
+                    const active = selectedChars.includes(ch.id);
+                    return (
+                      <button
+                        key={ch.id}
+                        type="button"
+                        onClick={() => toggleChar(ch.id)}
+                        className={`rounded-full border px-3 py-1 text-xs font-medium transition ${
+                          active
+                            ? "border-amber-400 bg-amber-400/20 text-amber-200"
+                            : "border-white/15 bg-black/20 text-purple-200/70"
+                        }`}
+                      >
+                        {ch.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
             </div>
-          </div>
+          </details>
         </div>
 
         {/* Voice, Subtitles & Branding */}

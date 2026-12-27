@@ -134,7 +134,9 @@ export function generateStorySpecTS(payload: StoryInputPayload) {
         "અંતે સત્ય અને સારા કર્મનો વિજય થયો અને સૌના જીવનમાં ખુશી છવાઈ ગઈ.",
       ];
 
-  const charIds = payload.characters && payload.characters.length > 0 ? payload.characters.slice(0, 3) : defaults.defaultCharacters;
+  const fullStoryText = `${payload.title || ""} ${payload.topic || ""} ${scriptText}`;
+  const autoStoryChars = detectSceneCharacters(fullStoryText, defaults.defaultCharacters);
+  const charIds = payload.characters && payload.characters.length > 0 ? payload.characters.slice(0, 3) : autoStoryChars;
   const cameraCycle = ["wide_reveal", "slow_zoom_in", "pan_right", "closeup", "pan_left", "slow_zoom_out"];
   const perSceneSec = Number((budget / Math.max(1, clauses.length)).toFixed(2));
 
