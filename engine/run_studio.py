@@ -76,7 +76,7 @@ async def run_pipeline(
     if audio_only:
         return ready_spec_path
 
-    final_out = out_mp4 or (ROOT / "output" / f"{story_id}.mp4")
+    final_out = (out_mp4 or (ROOT / "output" / f"{story_id}.mp4")).resolve()
     final_out.parent.mkdir(parents=True, exist_ok=True)
 
     cmd = [
