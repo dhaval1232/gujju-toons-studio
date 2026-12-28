@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import StoryStudioPanel from "@/components/StoryStudioPanel";
 
 interface VideoItem {
   id: string;
@@ -91,7 +90,6 @@ export default function DashboardPage() {
   const [queueItems, setQueueItems] = useState<ScheduledQueueItem[]>([]);
   const [queueMsg, setQueueMsg] = useState<string | null>(null);
   const [queueBusy, setQueueBusy] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<"analytics" | "studio">("analytics");
   const [compHandle, setCompHandle] = useState("");
   const [compLoading, setCompLoading] = useState(false);
   const [compError, setCompError] = useState<string | null>(null);
@@ -233,34 +231,12 @@ export default function DashboardPage() {
               </span>
             </div>
             <p className="mt-0.5 text-xs text-slate-300/80 sm:text-sm">
-              @GujjuToons • Creator Analytics, Auto-Schedule &amp; 2D Cartoon Generator
+              @GujjuToons • Creator Analytics &amp; Auto-Schedule
             </p>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <div className="inline-flex rounded-2xl border border-white/10 bg-black/40 p-1">
-            <button
-              onClick={() => setActiveTab("analytics")}
-              className={`rounded-xl px-3.5 py-1.5 text-xs font-bold transition ${
-                activeTab === "analytics"
-                  ? "bg-amber-400 text-black shadow"
-                  : "text-slate-300 hover:text-white"
-              }`}
-            >
-              📊 Home Analytics
-            </button>
-            <button
-              onClick={() => setActiveTab("studio")}
-              className={`rounded-xl px-3.5 py-1.5 text-xs font-bold transition ${
-                activeTab === "studio"
-                  ? "bg-amber-400 text-black shadow"
-                  : "text-slate-300 hover:text-white"
-              }`}
-            >
-              🎬 2D Studio
-            </button>
-          </div>
           {data && (
             <>
               <StatusBadge mode={data.youtube.mode} label="YT" />
@@ -276,11 +252,6 @@ export default function DashboardPage() {
           </button>
         </div>
       </header>
-
-      {activeTab === "studio" ? (
-        <StoryStudioPanel />
-      ) : (
-        <>
 
       {/* KPI Row */}
       <section className="mb-8 grid grid-cols-2 gap-4 lg:grid-cols-5">
@@ -413,12 +384,6 @@ export default function DashboardPage() {
                 Real-time views across your latest {chartVideos.length} YouTube Shorts
               </p>
             </div>
-            <button
-              onClick={() => setActiveTab("studio")}
-              className="rounded-xl bg-amber-400 px-4 py-2 text-xs font-bold text-black shadow transition hover:bg-amber-300"
-            >
-              + Create New 2D Video
-            </button>
           </div>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
             {chartVideos.map((v) => {
@@ -780,8 +745,6 @@ export default function DashboardPage() {
             </div>
           </div>
         </div>
-      )}
-        </>
       )}
     </main>
   );
