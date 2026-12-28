@@ -385,19 +385,38 @@ def _detect_action(text: str, emotion: str) -> str:
     return "praying" if emotion == "devotion" else "standing"
 
 
+def _detect_props(text: str) -> List[str]:
+    props: List[str] = []
+    prop_map = [
+        (["મરઘી", "મરઘા"], "hen"),
+        (["ઈંડું", "ઈંડા", "સોનાનું ઈંડું"], "golden_egg"),
+        (["કૂતર", "શ્વાન"], "dog"),
+        (["ગાય", "ગૌમાતા"], "cow"),
+        (["સાપ", "નાગ"], "snake"),
+        (["રોટલી", "ભોજન", "ખાવાનું"], "roti"),
+        (["ખજાનો", "ધન", "સિક્કા", "સોનાના"], "pot_gold"),
+        (["અરીસ", "દર્પણ"], "magic_mirror"),
+        (["દીવો", "આરતી", "પૂજા"], "diya"),
+    ]
+    for keywords, prop_id in prop_map:
+        if any(k in text for k in keywords) and prop_id not in props:
+            props.append(prop_id)
+    return props[:2]
+
+
 def _detect_characters(text: str, fallback_ids: List[str]) -> List[str]:
     found: List[str] = []
     mapping = [
         (["સંત", "સાધુ", "મહારાજ", "ગુરુ"], "sadhu"),
         (["શ્રીકૃષ્ણ", "કૃષ્ણ", "ભગવાન"], "krishna"),
         (["હનુમાન", "કષ્ટભંજન"], "hanuman"),
-        (["વિક્રમ", "રાજા"], "king_vikram"),
+        (["વિક્રમ", "રાજા", "રાજકુમાર"], "king_vikram"),
         (["વેતાળ"], "vetal"),
         (["માજી", "વૃદ્ધ મહિલા", "ડોસી"], "elder_woman"),
         (["બાળકી", "છોકરી", "દીકરી"], "girl"),
         (["બાળક", "છોકરો", "દીકરો"], "boy"),
         (["ખેડૂત"], "farmer"),
-        (["મહિલા", "સ્ત્રી", "માતા", "બહેન"], "village_woman"),
+        (["પત્ની", "ઘરવાળી", "મહિલા", "સ્ત્રી", "માતા", "બહેન", "રાજકુમારી"], "village_woman"),
         (["માણસ", "ગામલોક", "મિત્ર", "અજય", "વિજય"], "village_man"),
     ]
     for keywords, char_id in mapping:
@@ -520,13 +539,19 @@ def generate_story_spec(
             )
     else:
         per_scene_sec = round(story_budget / max(1, len(clauses)), 2)
+        active_chars: List[str] = list(selected_characters) if selected_characters else list(defaults["defaultCharacters"])
         for idx, clause in enumerate(clauses):
             env = _detect_environment(clause, defaults["environment"])
             emo = _detect_emotion(clause)
             act = _detect_action(clause, emo)
-            char_ids = selected_characters if selected_characters else _detect_characters(clause, defaults["defaultCharacters"])
+            props = _detect_props(clause)
+            char_ids = _detect_characters(clause, active_chars)
+            active_chars = char_ids
             scene_chars = []
-            x_positions = [540] if len(char_ids) == 1 else ([350, 730] if len(char_ids) == 2 else [250, 540, 830])
+            if len(char_ids) == 1 and props:
+                x_positions = [340]
+            else:
+                x_positions = [540] if len(char_ids) == 1 else ([350, 730] if len(char_ids) == 2 else [250, 540, 830])
             for pos_i, cid in enumerate(char_ids):
                 scene_chars.append(
                     {
@@ -540,6 +565,15 @@ def generate_story_spec(
                         "flipX": pos_i == 1 and len(char_ids) >= 2,
                     }
                 )
+            time_of_day = defaults["timeOfDay"]
+            if "પ્રગટ" in clause or "દિવ્ય" in clause:
+                time_of_day = "divine"
+            elif any(k in clause for k in ["રાત", "અંધાર", "રાત્રે"]):
+                time_of_day = "night"
+            elif any(k in clause for k in ["સાંજ", "સૂર્યાસ્ત"]):
+                time_of_day = "sunset"
+            elif idx >= len(clauses) - 1 and defaults["timeOfDay"] == "day":
+                time_of_day = "sunset"
             sfx_type = "temple_bell" if env == "temple" else ("rain" if "વરસાદ" in clause else ("sparkle" if emo == "devotion" else "wind"))
             scenes.append(
                 {
@@ -547,12 +581,13 @@ def generate_story_spec(
                     "title": f"દૃશ્ય {idx + 1}",
                     "durationSec": per_scene_sec,
                     "environment": env,
-                    "timeOfDay": "divine" if ("પ્રગટ" in clause or "દિવ્ય" in clause) else defaults["timeOfDay"],
-                    "weather": "rain" if "વરસાદ" in clause else ("sparkles" if "દિવ્ય" in clause else defaults["weather"]),
+                    "timeOfDay": time_of_day,
+                    "weather": "rain" if "વરસાદ" in clause else ("sparkles" if ("દિવ્ય" in clause or "સોનાનું" in clause) else defaults["weather"]),
                     "camera": camera_cycle[idx % len(camera_cycle)],
                     "emotion": emo,
                     "narration": clause,
                     "characters": scene_chars,
+                    "props": props,
                     "sfx": [{"type": sfx_type, "atSec": 0.35, "volume": 0.42}],
                     "transition": "crossfade" if idx > 0 else "none",
                 }

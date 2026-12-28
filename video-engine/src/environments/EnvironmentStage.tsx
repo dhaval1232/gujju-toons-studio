@@ -198,44 +198,66 @@ export const EnvironmentStage: React.FC<EnvironmentStageProps> = ({
 
         {(environment === "village" || environment === "farm" || environment === "market") && (
           <g>
-            {/* Village Tree */}
-            <g transform={`translate(520, 1080) rotate(${treeSway * 0.4})`}>
+            {/* Left Framing Banyan/Neem Tree (never behind center character) */}
+            <g transform={`translate(115, 1100) rotate(${treeSway * 0.4})`}>
               <path
-                d="M -22 40 Q -14 -120 -8 -230 L 14 -230 Q 18 -120 26 40 Z"
+                d="M -24 50 Q -14 -140 -10 -270 L 16 -270 Q 20 -140 28 50 Z"
                 fill="#5d4037"
                 stroke="#2c1810"
                 strokeWidth="3.5"
               />
-              <ellipse cx="-55" cy="-240" rx="95" ry="62" fill={isNight ? "#1b3b24" : "#5a8f3d"} stroke="#2c1810" strokeWidth="3.5" />
-              <ellipse cx="55" cy="-235" rx="90" ry="58" fill={isNight ? "#1e4229" : "#6ba34a"} stroke="#2c1810" strokeWidth="3.5" />
-              <ellipse cx="0" cy="-290" rx="100" ry="66" fill={isNight ? "#224a2e" : "#7cb342"} stroke="#2c1810" strokeWidth="3.5" />
+              <ellipse cx="-55" cy="-275" rx="105" ry="68" fill={isNight ? "#1b3b24" : "#4d8232"} stroke="#2c1810" strokeWidth="3.5" />
+              <ellipse cx="62" cy="-265" rx="98" ry="62" fill={isNight ? "#1e4229" : "#629b41"} stroke="#2c1810" strokeWidth="3.5" />
+              <ellipse cx="4" cy="-330" rx="112" ry="72" fill={isNight ? "#224a2e" : "#76ad44"} stroke="#2c1810" strokeWidth="3.5" />
             </g>
 
-            {/* Left Mud Hut with Thatched Roof */}
-            <g transform="translate(210, 1080)">
-              <rect x="-150" y="-120" width="300" height="140" fill="#efe2cc" stroke="#3e2723" strokeWidth="3.5" />
-              <polygon points="-175,-118 175,-118 135,-215 -135,-215" fill="#b96d40" stroke="#3e2723" strokeWidth="3.5" />
-              <rect x="-32" y="-75" width="64" height="95" fill="#6d4c41" stroke="#3e2723" strokeWidth="3" />
-              <rect x="72" y="-75" width="46" height="44" fill="#4e342e" stroke="#3e2723" strokeWidth="3" />
+            {/* Left Mud Hut with Detailed Thatched Roof & Earthen Pots */}
+            <g transform="translate(230, 1085)">
+              <rect x="-145" y="-120" width="290" height="135" fill="#f2e5cf" stroke="#3e2723" strokeWidth="3.5" />
+              {/* Thatched Roof + Ridge */}
+              <polygon points="-172,-118 172,-118 130,-218 -130,-218" fill="#b96d40" stroke="#3e2723" strokeWidth="3.5" />
+              <line x1="-130" y1="-218" x2="130" y2="-218" stroke="#6d3b1e" strokeWidth="8" strokeLinecap="round" />
+              <path d="M -140 -168 L 140 -168" stroke="#8d4e2a" strokeWidth="3" strokeDasharray="10 8" />
+              {/* Wooden Door & Window */}
+              <path d="M -32 15 L -32 -70 Q 0 -84 32 -70 L 32 15 Z" fill="#6d4c41" stroke="#3e2723" strokeWidth="3" />
+              <rect x="64" y="-76" width="46" height="44" rx="4" fill="#4e342e" stroke="#3e2723" strokeWidth="3" />
+              <line x1="87" y1="-76" x2="87" y2="-32" stroke="#d7ccc8" strokeWidth="2.5" />
+              {/* Earthen Pots (Matla) */}
+              <ellipse cx="-88" cy="2" rx="18" ry="16" fill="#c86d44" stroke="#3e2723" strokeWidth="2.5" />
+              <ellipse cx="-88" cy="-14" rx="10" ry="4" fill="#8d4e2a" stroke="#3e2723" strokeWidth="2" />
             </g>
 
             {/* Right Hut & Stone Well */}
-            <g transform="translate(880, 1080)">
-              <rect x="-140" y="-115" width="280" height="135" fill="#eadbc2" stroke="#3e2723" strokeWidth="3.5" />
+            <g transform="translate(865, 1085)">
+              <rect x="-140" y="-115" width="280" height="130" fill="#eadbc2" stroke="#3e2723" strokeWidth="3.5" />
               <polygon points="-165,-113 165,-113 125,-205 -125,-205" fill="#a85f34" stroke="#3e2723" strokeWidth="3.5" />
-              <rect x="-30" y="-72" width="60" height="92" fill="#6d4c41" stroke="#3e2723" strokeWidth="3" />
+              <line x1="-125" y1="-205" x2="125" y2="-205" stroke="#5d3218" strokeWidth="7" strokeLinecap="round" />
+              <path d="M -30 15 L -30 -68 Q 0 -82 30 -68 L 30 15 Z" fill="#6d4c41" stroke="#3e2723" strokeWidth="3" />
+            </g>
+
+            {/* Distant Right Tree */}
+            <g transform={`translate(990, 1105) rotate(${-treeSway * 0.35})`}>
+              <path d="M -16 30 Q -10 -90 -6 -190 L 10 -190 Q 14 -90 20 30 Z" fill="#5d4037" stroke="#2c1810" strokeWidth="3" />
+              <ellipse cx="0" cy="-215" rx="85" ry="56" fill={isNight ? "#1b3b24" : "#5a8f3d"} stroke="#2c1810" strokeWidth="3" />
+            </g>
+
+            {/* Horizon Bushes */}
+            <g fill={isNight ? "#183320" : "#558b2f"} stroke="#2c1810" strokeWidth="2.8">
+              <ellipse cx="380" cy="1115" rx="48" ry="24" />
+              <ellipse cx="425" cy="1120" rx="34" ry="18" />
+              <ellipse cx="695" cy="1118" rx="44" ry="22" />
             </g>
 
             {/* Village Stone Well */}
-            <g transform="translate(820, 1210)">
-              <ellipse cx="0" cy="0" rx="108" ry="26" fill="#8d7b68" stroke="#3e2723" strokeWidth="3.2" />
-              <rect x="-108" y="0" width="216" height="58" fill="#a1887f" stroke="#3e2723" strokeWidth="3.2" />
-              <ellipse cx="0" cy="0" rx="78" ry="16" fill="#2c1e16" />
-              <line x1="-82" y1="0" x2="-82" y2="-135" stroke="#5d4037" strokeWidth="10" />
-              <line x1="82" y1="0" x2="82" y2="-135" stroke="#5d4037" strokeWidth="10" />
-              <line x1="-96" y1="-130" x2="96" y2="-130" stroke="#4e342e" strokeWidth="12" />
-              <line x1="0" y1="-130" x2="0" y2="-55" stroke="#3e2723" strokeWidth="3.5" />
-              <polygon points="-18,-55 18,-55 14,-22 -14,-22" fill="#90a4ae" stroke="#2c1810" strokeWidth="2.8" />
+            <g transform="translate(835, 1215)">
+              <ellipse cx="0" cy="0" rx="98" ry="24" fill="#8d7b68" stroke="#3e2723" strokeWidth="3.2" />
+              <rect x="-98" y="0" width="196" height="54" fill="#a1887f" stroke="#3e2723" strokeWidth="3.2" />
+              <ellipse cx="0" cy="0" rx="70" ry="15" fill="#2c1e16" />
+              <line x1="-74" y1="0" x2="-74" y2="-125" stroke="#5d4037" strokeWidth="9" />
+              <line x1="74" y1="0" x2="74" y2="-125" stroke="#5d4037" strokeWidth="9" />
+              <line x1="-88" y1="-120" x2="88" y2="-120" stroke="#4e342e" strokeWidth="11" />
+              <line x1="0" y1="-120" x2="0" y2="-50" stroke="#3e2723" strokeWidth="3.2" />
+              <polygon points="-16,-50 16,-50 12,-20 -12,-20" fill="#90a4ae" stroke="#2c1810" strokeWidth="2.6" />
             </g>
           </g>
         )}
@@ -303,6 +325,14 @@ export const EnvironmentStage: React.FC<EnvironmentStageProps> = ({
           <path d="M 220 1320 L 180 1460 M 540 1360 L 510 1510 M 760 1280 L 720 1440" />
         </g>
       )}
+
+      {/* LAYER 4.5: FOREGROUND FRAMING BUSHES */}
+      <g fill={isNight ? "#122618" : "#447326"} stroke="#1e120a" strokeWidth="3">
+        <ellipse cx="45" cy="1440" rx="85" ry="42" />
+        <ellipse cx="120" cy="1455" rx="60" ry="30" />
+        <ellipse cx="1035" cy="1440" rx="85" ry="42" />
+        <ellipse cx="960" cy="1455" rx="60" ry="30" />
+      </g>
 
       {/* LAYER 5: VOLUMETRIC SUNBEAMS & VIGNETTE */}
       {!isNight && (

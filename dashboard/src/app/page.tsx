@@ -31,6 +31,17 @@ interface WorkflowRun {
   url: string;
 }
 
+interface ScheduledQueueItem {
+  videoName: string;
+  title: string;
+  status: "pending" | "approved" | "rejected" | "published";
+  updatedAt: string;
+  scheduledFor?: string;
+  category?: string;
+  topic?: string;
+  downloadUrl?: string;
+}
+
 interface AnalyticsData {
   updatedAt: string;
   youtube: {
@@ -76,6 +87,10 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [triggerMsg, setTriggerMsg] = useState<string | null>(null);
   const [activeVideo, setActiveVideo] = useState<VideoItem | null>(null);
+  const [previewMp4, setPreviewMp4] = useState<ScheduledQueueItem | null>(null);
+  const [queueItems, setQueueItems] = useState<ScheduledQueueItem[]>([]);
+  const [queueMsg, setQueueMsg] = useState<string | null>(null);
+  const [queueBusy, setQueueBusy] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<"analytics" | "studio">("analytics");
   const [compHandle, setCompHandle] = useState("");
   const [compLoading, setCompLoading] = useState(false);
@@ -105,16 +120,64 @@ export default function DashboardPage() {
   const load = async () => {
     setLoading(true);
     try {
-      const [aRes, wRes] = await Promise.all([
+      const [aRes, wRes, qRes] = await Promise.all([
         fetch("/api/analytics", { cache: "no-store" }),
         fetch("/api/workflows", { cache: "no-store" }),
+        fetch("/api/studio/cloud-queue", { cache: "no-store" }),
       ]);
       setData(await aRes.json());
       const wf = await wRes.json();
       setWfConfigured(Boolean(wf.configured));
       setRuns(wf.runs || []);
+      const qJson = await qRes.json();
+      if (qJson.ok && qJson.items) {
+        const list = Object.values(qJson.items as Record<string, ScheduledQueueItem>).sort((a, b) =>
+          (a.scheduledFor || a.updatedAt).localeCompare(b.scheduledFor || b.updatedAt)
+        );
+        setQueueItems(list);
+      }
     } finally {
       setLoading(false);
+    }
+  };
+
+  const publishScheduledNow = async (item: ScheduledQueueItem) => {
+    setQueueBusy(item.videoName);
+    setQueueMsg(`🚀 "${item.title}" YouTube Shorts પર upload થઈ રહ્યું છે...`);
+    try {
+      const res = await fetch("/api/studio/cloud-publish", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ videoName: item.videoName, title: item.title }),
+      });
+      const json = await res.json();
+      if (!json.ok) throw new Error(json.error || "Publish failed");
+      setQueueMsg(`✅ "${item.title}" નો YouTube Upload શરૂ થઈ ગયો છે (~1 min માં Live થશે).`);
+      setTimeout(load, 2500);
+    } catch (e: unknown) {
+      setQueueMsg(`⚠️ ${e instanceof Error ? e.message : String(e)}`);
+    } finally {
+      setQueueBusy(null);
+    }
+  };
+
+  const removeScheduled = async (item: ScheduledQueueItem) => {
+    setQueueBusy(item.videoName);
+    setQueueMsg(null);
+    try {
+      const res = await fetch("/api/studio/cloud-queue", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "remove", videoName: item.videoName }),
+      });
+      const json = await res.json();
+      if (!json.ok) throw new Error(json.error || "Remove failed");
+      setQueueItems((prev) => prev.filter((x) => x.videoName !== item.videoName));
+      setQueueMsg(`🗑 "${item.title}" Schedule માંથી દૂર કર્યું છે.`);
+    } catch (e: unknown) {
+      setQueueMsg(`⚠️ ${e instanceof Error ? e.message : String(e)}`);
+    } finally {
+      setQueueBusy(null);
     }
   };
 
@@ -147,6 +210,8 @@ export default function DashboardPage() {
   const engRate = ytViewsTotal > 0 ? ((ytLikesTotal / ytViewsTotal) * 100).toFixed(1) : "0.0";
   const chartVideos = (data?.youtube.recentVideos || []).slice(0, 6).reverse();
   const maxChartViews = Math.max(10, ...chartVideos.map((v) => v.views));
+  const scheduledVideos = queueItems.filter((item) => item.status === "approved");
+  const publishedQueueCount = queueItems.filter((item) => item.status === "published").length;
 
   return (
     <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
@@ -248,8 +313,92 @@ export default function DashboardPage() {
         <div className="col-span-2 rounded-2xl border border-amber-400/25 bg-gradient-to-br from-amber-500/15 to-orange-500/5 p-5 lg:col-span-1">
           <p className="text-xs font-medium text-amber-200/80">Daily Schedule (IST)</p>
           <p className="mt-2 text-lg font-bold text-amber-300">7:30 AM • 6:30 PM</p>
-          <p className="mt-1 text-xs text-amber-100/70">GitHub (AM) + Vercel (PM)</p>
+          <p className="mt-1 text-xs text-amber-100/70">
+            {scheduledVideos.length} Scheduled • {publishedQueueCount} Published
+          </p>
         </div>
+      </section>
+
+      {/* 📅 Scheduled Videos Queue (Local Render -> Auto-Publish) */}
+      <section className="mb-8 rounded-3xl border border-amber-400/30 bg-gradient-to-br from-[#19132e] via-[#141024] to-[#1d1228] p-6 shadow-xl">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-base font-bold text-white sm:text-lg">
+              📅 Scheduled Videos Queue ({scheduledVideos.length})
+            </h2>
+            <p className="text-xs text-amber-100/75">
+              અહીં દેખાતા બધા વિડિઓ Daily Schedule (7:30 AM &amp; 6:30 PM IST) પર આપમેળે YouTube Shorts પર Publish થશે.
+            </p>
+          </div>
+          <button
+            onClick={load}
+            className="rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-white/10"
+          >
+            🔄 Refresh Queue
+          </button>
+        </div>
+
+        {queueMsg && (
+          <p className="mb-3 rounded-xl border border-amber-400/30 bg-amber-500/10 px-3.5 py-2 text-xs text-amber-200">
+            {queueMsg}
+          </p>
+        )}
+
+        {scheduledVideos.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-white/15 bg-black/25 p-5 text-center text-xs text-slate-300/80">
+            હમણાં કોઈ વિડિઓ Schedule માં નથી. Local Mac પરથી નવો 2D વિડિઓ બનાવીને Schedule કરો એટલે અહીં Preview &amp; Auto-Publish માટે આવી જશે.
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {scheduledVideos.map((item, idx) => (
+              <div
+                key={item.videoName}
+                className="flex flex-col justify-between gap-3 rounded-2xl border border-amber-400/20 bg-black/35 p-4 sm:flex-row sm:items-center"
+              >
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded-full bg-amber-400/20 px-2.5 py-0.5 text-[11px] font-bold text-amber-300">
+                      #{idx + 1} Scheduled
+                    </span>
+                    <span className="rounded-full border border-emerald-400/30 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">
+                      🕒 {item.scheduledFor || "Next 7:30 AM / 6:30 PM IST"}
+                    </span>
+                  </div>
+                  <p className="mt-1.5 truncate text-sm font-bold text-white">{item.title}</p>
+                  <p className="text-[11px] text-slate-400">
+                    {item.videoName}
+                    {item.category ? ` • ${item.category}` : ""}
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  {item.downloadUrl && (
+                    <button
+                      onClick={() => setPreviewMp4(item)}
+                      className="rounded-xl bg-white/10 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-white/20"
+                    >
+                      ▶ Watch
+                    </button>
+                  )}
+                  <button
+                    disabled={queueBusy === item.videoName}
+                    onClick={() => publishScheduledNow(item)}
+                    className="rounded-xl bg-amber-400 px-3 py-1.5 text-xs font-bold text-black transition hover:bg-amber-300 disabled:opacity-50"
+                  >
+                    🚀 Publish Now
+                  </button>
+                  <button
+                    disabled={queueBusy === item.videoName}
+                    onClick={() => removeScheduled(item)}
+                    className="rounded-xl border border-rose-500/30 bg-rose-500/15 px-3 py-1.5 text-xs font-semibold text-rose-200 transition hover:bg-rose-500/25 disabled:opacity-50"
+                  >
+                    🗑 Remove
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </section>
 
       {/* Pro Performance Bar Chart */}
@@ -550,6 +699,41 @@ export default function DashboardPage() {
           )}
         </div>
       </section>
+
+      {/* 9:16 Inline Scheduled MP4 Player Modal */}
+      {previewMp4 && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm"
+          onClick={() => setPreviewMp4(null)}
+        >
+          <div
+            className="relative w-full max-w-sm rounded-3xl border border-amber-400/30 bg-[#140a28] p-4 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <p className="truncate text-sm font-bold text-amber-200">{previewMp4.title}</p>
+              <button
+                onClick={() => setPreviewMp4(null)}
+                className="rounded-full bg-white/10 px-2.5 py-1 text-xs font-bold text-white hover:bg-white/20"
+              >
+                ✕
+              </button>
+            </div>
+            <div className="aspect-[9/16] w-full overflow-hidden rounded-2xl bg-black">
+              <video
+                src={previewMp4.downloadUrl}
+                controls
+                autoPlay
+                playsInline
+                className="h-full w-full object-contain"
+              />
+            </div>
+            <p className="mt-3 text-center text-xs text-emerald-300">
+              🕒 Scheduled: {previewMp4.scheduledFor || "Next 7:30 AM / 6:30 PM IST"}
+            </p>
+          </div>
+        </div>
+      )}
 
       {/* 9:16 Inline Video Player Modal */}
       {activeVideo && (

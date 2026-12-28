@@ -79,7 +79,10 @@ jobs:
 
           doc = json.loads(q_path.read_text(encoding="utf-8"))
           items = doc.get("items", {})
-          approved = [v for v in items.values() if v.get("status") == "approved"]
+          approved = sorted(
+              [v for v in items.values() if v.get("status") == "approved"],
+              key=lambda v: (v.get("scheduledFor") or "9999", v.get("updatedAt") or ""),
+          )
           if not approved:
               print("No approved cloud video in queue.")
               raise SystemExit(0)
@@ -90,7 +93,11 @@ jobs:
           Path("output").mkdir(exist_ok=True)
           subprocess.run(["gh", "release", "download", "studio-renders", "-p", vname, "-D", "output/"], check=True)
           mp4 = Path("output") / vname
-          yt_title, desc, tags = build_youtube_metadata(title)
+          yt_title, desc, tags = build_youtube_metadata(
+              title,
+              topic=(item.get("topic") or "").strip(),
+              category=(item.get("category") or "devotional").strip(),
+          )
           publish_youtube(mp4, yt_title, desc, tags)
 
           items[vname]["status"] = "published"

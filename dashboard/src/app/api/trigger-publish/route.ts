@@ -83,8 +83,30 @@ async function handleTrigger(req: NextRequest) {
     }
   }
 
-  // Prevent duplicate YouTube uploads
-  if (target === "youtube") {
+  // Queue-first check: if there is an approved/scheduled video in config/cloud_queue.json,
+  // dispatch publish_video.yml immediately without letting the fallback story duplicate-check block it.
+  let hasApprovedQueueItem = false;
+  try {
+    const qRes = await fetch(`https://api.github.com/repos/${repo}/contents/config/cloud_queue.json`, {
+      headers: {
+        Authorization: `Bearer ${githubPat}`,
+        Accept: "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+      },
+      cache: "no-store",
+    });
+    if (qRes.ok) {
+      const qJson = await qRes.json();
+      const decoded = Buffer.from(qJson.content || "", "base64").toString("utf-8");
+      const parsed = JSON.parse(decoded) as { items?: Record<string, { status?: string }> };
+      hasApprovedQueueItem = Object.values(parsed.items || {}).some((it) => it.status === "approved");
+    }
+  } catch {
+    // Fallback to normal story check if queue read fails
+  }
+
+  // Prevent duplicate YouTube uploads only when falling back to a story JSON (no queued MP4)
+  if (!hasApprovedQueueItem && target === "youtube") {
     const titles = getStoryTitles(story);
     const exists = await isAlreadyOnYouTube(titles);
     if (exists) {

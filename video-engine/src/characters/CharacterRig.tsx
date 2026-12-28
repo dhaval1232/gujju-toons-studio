@@ -149,62 +149,50 @@ export const CharacterRig: React.FC<CharacterRigProps> = ({
         {/* LEGS */}
         <g transform="translate(-20, -110)">
           <g transform={`rotate(${legLeftAngle})`}>
-            <rect
-              x="-13"
-              y="0"
-              width="26"
-              height="95"
-              rx="12"
-              fill={profile.hasSari ? profile.primaryColor : "#e6dfd3"}
+            <path
+              d="M -14 0 Q -15 48 -11 94 L 11 94 Q 15 48 14 0 Z"
+              fill={profile.hasSari ? profile.primaryColor : "#ebe4d8"}
               stroke={OUTLINE}
-              strokeWidth="3.5"
+              strokeWidth="3.2"
             />
-            <ellipse cx="2" cy="98" rx="18" ry="9" fill="#5d3a24" stroke={OUTLINE} strokeWidth="3" />
+            <ellipse cx="2" cy="98" rx="19" ry="9" fill="#5d3a24" stroke={OUTLINE} strokeWidth="3" />
           </g>
         </g>
 
         <g transform="translate(20, -110)">
           <g transform={`rotate(${legRightAngle})`}>
-            <rect
-              x="-13"
-              y="0"
-              width="26"
-              height="95"
-              rx="12"
-              fill={profile.hasSari ? profile.primaryColor : "#e6dfd3"}
+            <path
+              d="M -14 0 Q -15 48 -11 94 L 11 94 Q 15 48 14 0 Z"
+              fill={profile.hasSari ? profile.primaryColor : "#ebe4d8"}
               stroke={OUTLINE}
-              strokeWidth="3.5"
+              strokeWidth="3.2"
             />
-            <ellipse cx="4" cy="98" rx="18" ry="9" fill="#5d3a24" stroke={OUTLINE} strokeWidth="3" />
+            <ellipse cx="4" cy="98" rx="19" ry="9" fill="#5d3a24" stroke={OUTLINE} strokeWidth="3" />
           </g>
         </g>
 
         {/* UPPER BODY GROUP */}
         <g transform={`translate(0, ${-108 + breath * 0.6}) rotate(${bodyTilt})`}>
           {/* LEFT ARM (behind torso if 3/4) */}
-          <g transform={`translate(-46, -128) rotate(${leftArmAngle})`}>
-            <rect
-              x="-11"
-              y="0"
-              width="22"
-              height="68"
-              rx="11"
+          <g transform={`translate(-46, -126) rotate(${leftArmAngle})`}>
+            <path
+              d="M -12 0 Q -14 34 -10 66 L 10 66 Q 14 34 12 0 Z"
               fill={profile.primaryColor}
               stroke={OUTLINE}
-              strokeWidth="3.5"
+              strokeWidth="3.2"
             />
             <g transform={`translate(0, 62) rotate(${leftForearmAngle})`}>
-              <rect
-                x="-9"
-                y="0"
-                width="18"
-                height="58"
-                rx="9"
+              <path
+                d="M -9 0 Q -10 30 -7 56 L 7 56 Q 10 30 9 0 Z"
                 fill={`url(#${gradId})`}
                 stroke={OUTLINE}
-                strokeWidth="3.2"
+                strokeWidth="3"
               />
-              <circle cx="0" cy="60" r="11" fill={`url(#${gradId})`} stroke={OUTLINE} strokeWidth="3" />
+              {/* Hand with thumb */}
+              <g transform="translate(0, 58)">
+                <ellipse cx="0" cy="0" rx="10" ry="12" fill={`url(#${gradId})`} stroke={OUTLINE} strokeWidth="2.8" />
+                <ellipse cx="-8" cy="-2" rx="4" ry="7" fill={`url(#${gradId})`} stroke={OUTLINE} strokeWidth="2.4" transform="rotate(25 -8 -2)" />
+              </g>
               {profile.accessory === "pot" && (
                 <g transform="translate(10, 52)">
                   <ellipse cx="0" cy="0" rx="26" ry="22" fill="#c86d44" stroke={OUTLINE} strokeWidth="3.2" />
@@ -275,6 +263,21 @@ export const CharacterRig: React.FC<CharacterRigProps> = ({
             </g>
           )}
 
+          {/* Kurta Collar & Buttons */}
+          {!profile.hasSari && (
+            <g>
+              <path
+                d="M -16 -140 Q 0 -122 16 -140"
+                fill="none"
+                stroke={OUTLINE}
+                strokeWidth="3"
+              />
+              <line x1="0" y1="-128" x2="0" y2="-92" stroke={OUTLINE} strokeWidth="2.4" />
+              <circle cx="0" cy="-116" r="2.5" fill={profile.accentColor} />
+              <circle cx="0" cy="-102" r="2.5" fill={profile.accentColor} />
+            </g>
+          )}
+
           {/* NECK */}
           <rect
             x="-13"
@@ -303,8 +306,20 @@ export const CharacterRig: React.FC<CharacterRigProps> = ({
             <ellipse cx="-48" cy="4" rx="10" ry="15" fill={profile.skinTone} stroke={OUTLINE} strokeWidth="3.2" />
             <ellipse cx="48" cy="4" rx="10" ry="15" fill={profile.skinTone} stroke={OUTLINE} strokeWidth="3.2" />
 
-            {/* Face Cranium */}
-            <ellipse cx="0" cy="0" rx="48" ry="52" fill={`url(#${gradId})`} stroke={OUTLINE} strokeWidth="3.8" />
+            {/* Face Cranium (Sculpted Jawline) */}
+            <path
+              d="M -47 -4 C -49 -40 -26 -54 0 -54 C 26 -54 49 -40 47 -4 C 45 30 24 52 0 52 C -24 52 -45 30 -47 -4 Z"
+              fill={`url(#${gradId})`}
+              stroke={OUTLINE}
+              strokeWidth="3.6"
+            />
+            {/* Warm Cheek Blush */}
+            {!isBack && (
+              <g opacity="0.28" fill="#e57373">
+                <ellipse cx="-27" cy="14" rx="10" ry="6" />
+                <ellipse cx="27" cy="14" rx="10" ry="6" />
+              </g>
+            )}
 
             {/* Hair */}
             {!profile.hasTurban && !profile.hasCrown && (
@@ -453,35 +468,31 @@ export const CharacterRig: React.FC<CharacterRigProps> = ({
           </g>
 
           {/* RIGHT ARM (in front) */}
-          <g transform={`translate(46, -128) rotate(${rightArmAngle})`}>
-            <rect
-              x="-11"
-              y="0"
-              width="22"
-              height="68"
-              rx="11"
+          <g transform={`translate(46, -126) rotate(${rightArmAngle})`}>
+            <path
+              d="M -12 0 Q -14 34 -10 66 L 10 66 Q 14 34 12 0 Z"
               fill={profile.primaryColor}
               stroke={OUTLINE}
-              strokeWidth="3.5"
+              strokeWidth="3.2"
             />
             <g transform={`translate(0, 62) rotate(${rightForearmAngle})`}>
-              <rect
-                x="-9"
-                y="0"
-                width="18"
-                height="58"
-                rx="9"
+              <path
+                d="M -9 0 Q -10 30 -7 56 L 7 56 Q 10 30 9 0 Z"
                 fill={`url(#${gradId})`}
                 stroke={OUTLINE}
-                strokeWidth="3.2"
+                strokeWidth="3"
               />
-              <circle cx="0" cy="60" r="11" fill={`url(#${gradId})`} stroke={OUTLINE} strokeWidth="3" />
+              {/* Hand with thumb */}
+              <g transform="translate(0, 58)">
+                <ellipse cx="0" cy="0" rx="10" ry="12" fill={`url(#${gradId})`} stroke={OUTLINE} strokeWidth="2.8" />
+                <ellipse cx="8" cy="-2" rx="4" ry="7" fill={`url(#${gradId})`} stroke={OUTLINE} strokeWidth="2.4" transform="rotate(-25 8 -2)" />
+              </g>
 
-              {/* Held Props */}
+              {/* Held Props (offset outward so they never overlap head) */}
               {profile.accessory === "staff" && (
-                <g transform={`rotate(${-(rightArmAngle + rightForearmAngle)})`}>
-                  <line x1="0" y1="-155" x2="0" y2="145" stroke="#6e3b1b" strokeWidth="9" strokeLinecap="round" />
-                  <circle cx="0" cy="-158" r="7" fill="#d4ac0d" stroke={OUTLINE} strokeWidth="2.5" />
+                <g transform={`translate(18, 52) rotate(${-(rightArmAngle + rightForearmAngle) + 6})`}>
+                  <line x1="0" y1="-165" x2="0" y2="120" stroke="#6e3b1b" strokeWidth="9" strokeLinecap="round" />
+                  <circle cx="0" cy="-168" r="7" fill="#d4ac0d" stroke={OUTLINE} strokeWidth="2.5" />
                 </g>
               )}
               {profile.accessory === "sword" && (

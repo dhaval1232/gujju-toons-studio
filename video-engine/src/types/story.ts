@@ -125,6 +125,7 @@ export interface SceneSpec {
   emotion: CharacterExpression;
   narration: string;
   characters: SceneCharacterPlacement[];
+  props?: string[];
   sfx?: SfxCue[];
   transition?: "crossfade" | "iris" | "slide_left" | "none";
   audioWav?: string;

@@ -7,6 +7,10 @@ interface QueueItem {
   title: string;
   status: "pending" | "approved" | "rejected" | "published";
   updatedAt: string;
+  scheduledFor?: string;
+  category?: string;
+  topic?: string;
+  downloadUrl?: string;
 }
 
 interface QueueDoc {
@@ -89,7 +93,16 @@ export async function GET() {
   const { token, repo } = getGh();
   if (!token) return NextResponse.json({ ok: true, items: {} });
   const { doc } = await readQueueFromGitHub(token, repo);
-  return NextResponse.json({ ok: true, items: doc.items || {} });
+  const enriched: Record<string, QueueItem> = {};
+  for (const [k, item] of Object.entries(doc.items || {})) {
+    enriched[k] = {
+      ...item,
+      downloadUrl:
+        item.downloadUrl ||
+        `https://github.com/${repo}/releases/download/studio-renders/${encodeURIComponent(item.videoName)}`,
+    };
+  }
+  return NextResponse.json({ ok: true, items: enriched });
 }
 
 export async function POST(req: NextRequest) {
@@ -100,10 +113,13 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = await req.json();
-    const { action, videoName, title, spec } = body as {
-      action: "approve" | "reject" | "regenerate";
+    const { action, videoName, title, scheduledFor, category, topic, spec } = body as {
+      action: "approve" | "reject" | "regenerate" | "remove";
       videoName: string;
       title?: string;
+      scheduledFor?: string;
+      category?: string;
+      topic?: string;
       spec?: Record<string, unknown>;
     };
 
@@ -115,14 +131,24 @@ export async function POST(req: NextRequest) {
     const items = { ...(doc.items || {}) };
 
     if (action === "approve") {
+      const existing = items[videoName];
       items[videoName] = {
         videoName,
-        title: title || videoName.replace(/\.mp4$/i, ""),
+        title: title || existing?.title || videoName.replace(/\.mp4$/i, ""),
         status: "approved",
         updatedAt: new Date().toISOString(),
+        ...(scheduledFor || existing?.scheduledFor ? { scheduledFor: scheduledFor || existing?.scheduledFor } : {}),
+        ...(category || existing?.category ? { category: category || existing?.category } : {}),
+        ...(topic || existing?.topic ? { topic: topic || existing?.topic } : {}),
       };
       await writeQueueToGitHub(token, repo, { items }, sha, `queue: approve ${videoName}`);
       return NextResponse.json({ ok: true, status: "approved", items });
+    }
+
+    if (action === "remove") {
+      delete items[videoName];
+      await writeQueueToGitHub(token, repo, { items }, sha, `queue: remove ${videoName}`);
+      return NextResponse.json({ ok: true, status: "removed", items });
     }
 
     if (action === "reject") {

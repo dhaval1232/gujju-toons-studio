@@ -14,6 +14,7 @@ import { CharacterRig } from "../characters/CharacterRig";
 import { CanvasParticles } from "../components/CanvasParticles";
 import { CornerLogo, CreamSubtitle } from "../components/CreamSubtitle";
 import { GujjuToonsOutro } from "../components/GujjuToonsOutro";
+import { ScenePropsLayer } from "../components/SceneProps";
 import { EnvironmentStage } from "../environments/EnvironmentStage";
 import type { SceneSpec, StorySpec } from "../types/story";
 
@@ -60,9 +61,9 @@ export const SceneView: React.FC<SceneViewProps> = ({ scene, spec, sceneIndex })
       camScale = interpolate(progress, [0, 1], [1.0, 1.04]);
   }
 
-  // Crossfade transition opacity
+  // Smooth quick entry without dark dip between scenes
   const fadeIn =
-    sceneIndex === 0 ? 1 : interpolate(frame, [0, Math.min(10, totalFrames - 1)], [0, 1], { extrapolateRight: "clamp" });
+    sceneIndex === 0 ? 1 : interpolate(frame, [0, Math.min(5, totalFrames - 1)], [0.45, 1], { extrapolateRight: "clamp" });
 
   // Lip-sync mouth openness for current frame
   const mouthOpen =
@@ -122,6 +123,11 @@ export const SceneView: React.FC<SceneViewProps> = ({ scene, spec, sceneIndex })
               />
             );
           })}
+
+          <ScenePropsLayer
+            propsList={scene.props}
+            hasCharacters={scene.characters.length > 0}
+          />
         </svg>
 
         <CanvasParticles
