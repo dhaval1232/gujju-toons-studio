@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Local publisher for YouTube Shorts (Data API v3) and Instagram Reels (Graph API)."""
 
+from __future__ import annotations
+
 import argparse
 import json
 import os
@@ -93,8 +95,9 @@ def publish_instagram(
     video_path: Path,
     caption: str,
     dry_run: bool = False,
+    video_url: str | None = None,
 ) -> str:
-    """Upload a local 9:16 video as an Instagram Reel via Meta Resumable Upload API."""
+    """Upload a 9:16 video as an Instagram Reel via Meta Graph API (video_url or Resumable)."""
     if dry_run:
         print(f"[DRY-RUN][Instagram] Would upload {video_path.name} | caption={caption[:60]!r}...")
         return "dry-run-ig-id"
@@ -113,39 +116,56 @@ def publish_instagram(
 
     base_url = f"https://graph.facebook.com/{GRAPH_API_VERSION}"
 
-    # 1. Create Reels resumable upload container
-    init_resp = requests.post(
-        f"{base_url}/{ig_user_id}/media",
-        data={
-            "media_type": "REELS",
-            "upload_type": "resumable",
-            "caption": caption[:2200],
-            "share_to_feed": "true",
-            "access_token": access_token,
-        },
-        timeout=30,
-    )
-    init_resp.raise_for_status()
-    init_data = init_resp.json()
-    container_id = init_data["id"]
-    upload_uri = init_data["uri"]
-    print(f"[Instagram] Container created: {container_id}")
-
-    # 2. Upload local MP4 bytes directly to rupload.facebook.com
-    file_size = video_path.stat().st_size
-    with video_path.open("rb") as f:
-        up_resp = requests.post(
-            upload_uri,
-            headers={
-                "Authorization": f"OAuth {access_token}",
-                "offset": "0",
-                "file_size": str(file_size),
+    if video_url:
+        # 1a. Create Reels container using public video_url
+        init_resp = requests.post(
+            f"{base_url}/{ig_user_id}/media",
+            data={
+                "media_type": "REELS",
+                "video_url": video_url,
+                "caption": caption[:2200],
+                "share_to_feed": "true",
+                "access_token": access_token,
             },
-            data=f,
-            timeout=300,
+            timeout=30,
         )
-    up_resp.raise_for_status()
-    print("[Instagram] Video bytes uploaded, waiting for processing...")
+        init_resp.raise_for_status()
+        container_id = init_resp.json()["id"]
+        print(f"[Instagram] Container created via video_url: {container_id}")
+    else:
+        # 1b. Create Reels resumable upload container
+        init_resp = requests.post(
+            f"{base_url}/{ig_user_id}/media",
+            data={
+                "media_type": "REELS",
+                "upload_type": "resumable",
+                "caption": caption[:2200],
+                "share_to_feed": "true",
+                "access_token": access_token,
+            },
+            timeout=30,
+        )
+        init_resp.raise_for_status()
+        init_data = init_resp.json()
+        container_id = init_data["id"]
+        upload_uri = init_data["uri"]
+        print(f"[Instagram] Container created: {container_id}")
+
+        # 2. Upload local MP4 bytes directly to rupload.facebook.com
+        file_size = video_path.stat().st_size
+        with video_path.open("rb") as f:
+            up_resp = requests.post(
+                upload_uri,
+                headers={
+                    "Authorization": f"OAuth {access_token}",
+                    "offset": "0",
+                    "file_size": str(file_size),
+                },
+                data=f,
+                timeout=300,
+            )
+        up_resp.raise_for_status()
+        print("[Instagram] Video bytes uploaded, waiting for processing...")
 
     # 3. Poll container processing status
     for _ in range(30):

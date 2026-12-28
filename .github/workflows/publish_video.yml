@@ -96,9 +96,10 @@ jobs:
           publish_youtube(mp4, yt_title, desc, tags)
 
           social_caption = f"{yt_title}\n\n{desc[:1500]}".strip()
+          ig_video_url = f"https://github.com/dhaval1232/gujju-toons-studio/releases/download/studio-renders/{vname}"
           if Path("config/instagram.json").exists():
               try:
-                  publish_instagram(mp4, social_caption)
+                  publish_instagram(mp4, social_caption, video_url=ig_video_url)
               except Exception as exc:
                   print(f"[Instagram][WARN] Publish failed: {exc}")
           if Path("config/facebook.json").exists():
