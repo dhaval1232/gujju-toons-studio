@@ -165,34 +165,8 @@ export async function POST(req: NextRequest) {
     if (action === "regenerate") {
       await deleteReleaseAsset(token, repo, videoName);
       delete items[videoName];
-      await writeQueueToGitHub(token, repo, { items }, sha, `queue: delete & regenerate ${videoName}`);
-
-      // Dispatch fresh Cloud Render if spec is available
-      let dispatched = false;
-      if (spec && spec.id) {
-        const newId = `story_${Math.random().toString(36).slice(2, 10)}`;
-        const nextSpec = { ...spec, id: newId };
-        const specB64 = Buffer.from(JSON.stringify(nextSpec), "utf-8").toString("base64");
-        const ghRes = await fetch(
-          `https://api.github.com/repos/${repo}/actions/workflows/render_studio_video.yml/dispatches`,
-          {
-            method: "POST",
-            headers: {
-              Authorization: `Bearer ${token}`,
-              Accept: "application/vnd.github+json",
-              "X-GitHub-Api-Version": "2022-11-28",
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify({
-              ref: "main",
-              inputs: { story_id: newId, spec_b64: specB64, publish_youtube: "false" },
-            }),
-          }
-        );
-        dispatched = ghRes.ok;
-      }
-
-      return NextResponse.json({ ok: true, status: "regenerated", dispatched, items });
+      await writeQueueToGitHub(token, repo, { items }, sha, `queue: delete ${videoName}`);
+      return NextResponse.json({ ok: true, status: "deleted", dispatched: false, items });
     }
 
     return NextResponse.json({ ok: false, error: "Invalid action" }, { status: 400 });

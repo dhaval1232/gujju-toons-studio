@@ -1,4 +1,4 @@
-name: Gujju Toons Cloud Render & Publish
+name: Gujju Toons Scheduled Publish
 
 on:
   schedule:
@@ -6,43 +6,33 @@ on:
   workflow_dispatch:
     inputs:
       story:
-        description: "Story JSON path (e.g. stories/mini_salangpur_katha.json)"
-        required: true
-        default: "stories/mini_salangpur_katha.json"
+        description: "Optional story label"
+        required: false
+        default: "queue"
       target:
-        description: "Publish target: youtube, instagram, or both"
-        required: true
+        description: "Publish target: youtube"
+        required: false
         default: "youtube"
 
 permissions:
   contents: write
 
 jobs:
-  render-and-publish:
+  publish-scheduled:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-
-      - name: Setup Node.js 24
-        uses: actions/setup-node@v4
-        with:
-          node-version: "24"
 
       - name: Setup Python 3.11
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
 
-      - name: Install FFmpeg and Gujarati fonts
+      - name: Install YouTube API dependencies
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg fonts-noto-core fonts-noto-extra
-
-      - name: Install Python dependencies
-        run: |
-          pip install --quiet edge-tts google-api-python-client google-auth-oauthlib requests
+          pip install --quiet google-api-python-client google-auth-oauthlib requests
 
       - name: Restore YouTube & Instagram credentials from Secrets
         env:
@@ -61,7 +51,7 @@ jobs:
             printf '%s' "$IG_CONFIG_JSON" > config/instagram.json
           fi
 
-      - name: Check & Publish Approved Cloud Queue Video
+      - name: Publish Next Scheduled Video from Queue
         id: cloud_queue
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -84,7 +74,7 @@ jobs:
               key=lambda v: (v.get("scheduledFor") or "9999", v.get("updatedAt") or ""),
           )
           if not approved:
-              print("No approved cloud video in queue.")
+              print("No scheduled (approved) video in queue. Skipping.")
               raise SystemExit(0)
 
           item = approved[0]
@@ -101,7 +91,7 @@ jobs:
           publish_youtube(mp4, yt_title, desc, tags)
 
           items[vname]["status"] = "published"
-          q_path.write_text(json.dumps(doc, indent=2, ensure_ascii=False), encoding="utf-8")
+          q_path.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
           with open(os.environ["GITHUB_OUTPUT"], "a") as f:
               f.write("published=true\n")
           PY
@@ -109,57 +99,6 @@ jobs:
             git config user.name "gujju-toons-bot"
             git config user.email "ai.dhaval1232@gmail.com"
             git add config/cloud_queue.json
-            git commit -m "queue: mark approved video published" || true
+            git commit -m "queue: mark scheduled video published" || true
             git push || true
           fi
-
-      - name: Render Matching Story Video via HyperFrames
-        if: steps.cloud_queue.outputs.published != 'true'
-        run: |
-          mkdir -p output
-          STORY="${{ github.event.inputs.story || 'stories/vikram_betal_part2.json' }}"
-
-          if [ "$STORY" = "stories/bhagvan_ni_pariksha.json" ]; then
-            python3 scripts/generate_pariksha_audio.py
-            mkdir -p hf-pariksha/assets
-            cp build/pariksha/pariksha_audio.wav hf-pariksha/assets/pariksha_audio.wav
-            cd hf-pariksha && npx --yes hyperframes@0.10.72 render -o ../output/story_body.mp4 && cd ..
-          elif [ "$STORY" = "stories/vikram_betal_part2.json" ]; then
-            python3 scripts/generate_vikram_p2_audio.py
-            mkdir -p hf-vikram-part2/assets
-            cp build/vikram_p2/vikram_p2_audio.wav hf-vikram-part2/assets/vikram_p2_audio.wav
-            cd hf-vikram-part2 && npx --yes hyperframes@0.10.72 render -o ../output/story_body.mp4 && cd ..
-          elif [ "$STORY" = "stories/mini_salangpur_katha.json" ]; then
-            python3 scripts/generate_salangpur_audio.py
-            mkdir -p hf-salangpur/assets
-            cp build/salangpur/salangpur_audio.wav hf-salangpur/assets/salangpur_audio.wav
-            cd hf-salangpur && npx --yes hyperframes@0.10.72 render -o ../output/story_body.mp4 && cd ..
-          else
-            echo "ERROR: Unsupported cloud story '$STORY'. Refusing to render wrong fallback video."
-            exit 1
-          fi
-
-          # Render reusable Gujju Toons outro & append
-          python3 scripts/generate_outro_audio.py
-          node scripts/render_outro.mjs || true
-          if [ -f output/gujju_toons_outro.mp4 ]; then
-            ./scripts/append_outro.sh output/story_body.mp4 output/final_with_outro.mp4
-          else
-            cp output/story_body.mp4 output/final_with_outro.mp4
-          fi
-
-      - name: Publish to YouTube / Instagram
-        if: steps.cloud_queue.outputs.published != 'true'
-        run: |
-          FLAGS=""
-          TARGET="${{ github.event.inputs.target || 'youtube' }}"
-          if [ "$TARGET" = "youtube" ] || [ "$TARGET" = "both" ]; then
-            FLAGS="$FLAGS --youtube"
-          fi
-          if [ "$TARGET" = "instagram" ] || [ "$TARGET" = "both" ]; then
-            FLAGS="$FLAGS --instagram"
-          fi
-          python3 scripts/run_pipeline.py \
-            --story "${{ github.event.inputs.story }}" \
-            --video output/final_with_outro.mp4 \
-            $FLAGS --privacy public

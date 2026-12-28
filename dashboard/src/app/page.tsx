@@ -458,10 +458,10 @@ export default function DashboardPage() {
             📌 કેવી રીતે વાપરવું (Simple 4-Step Flow)
           </h2>
           <ol className="space-y-2 text-xs text-slate-300">
-            <li><span className="font-bold text-white">1. 🎬 2D Studio:</span> ફક્ત Title, Topic અને Gujarati Script નાખો (Characters &amp; Scenes auto બનશે).</li>
-            <li><span className="font-bold text-white">2. ☁️ Cloud Render:</span> &quot;Cloud Render MP4&quot; દબાવો (~3 મિનિટમાં 1080×1920 વીડિયો તૈયાર થશે).</li>
-            <li><span className="font-bold text-white">3. ▶ Watch &amp; ✅ Approve:</span> નીચે વીડિયો જોઈને <b>Approve</b> (Schedule માટે), <b>Reject</b>, અથવા <b>Regenerate</b> કરો.</li>
-            <li><span className="font-bold text-white">4. 🚀 Upload / Schedule:</span> Approved વીડિયો <b>7:30 AM / 6:30 PM</b> પર auto-upload થશે અથવા <b>Upload Now</b> દબાવો.</li>
+            <li><span className="font-bold text-white">1. 🎬 Local Mac Studio:</span> Mac પર Remotion + Python વડે 1080×1920 2D કાર્ટૂન વીડિયો બને છે.</li>
+            <li><span className="font-bold text-white">2. 📅 Auto-Schedule:</span> <code>schedule_local_video.py</code> વડે વીડિયો અહીં <b>Scheduled Queue</b> માં ઉમેરાય છે.</li>
+            <li><span className="font-bold text-white">3. ▶ Watch &amp; Check:</span> ઉપર Queue માં વીડિયો ચલાવીને જોઈ લો અથવા જરૂર હોય તો <b>Remove</b> કરો.</li>
+            <li><span className="font-bold text-white">4. 🚀 Auto-Publish:</span> Scheduled વીડિયો <b>7:30 AM / 6:30 PM IST</b> પર આપમેળે YouTube Shorts પર upload થશે.</li>
           </ol>
         </div>
 
@@ -641,12 +641,9 @@ export default function DashboardPage() {
                       ✅ Published
                     </span>
                   ) : (
-                    <button
-                      onClick={() => triggerCloudPublish(s.file, "youtube")}
-                      className="shrink-0 rounded-xl border border-amber-400/40 bg-amber-500/20 px-3.5 py-1.5 text-xs font-semibold text-amber-200 transition hover:bg-amber-500/30"
-                    >
-                      🚀 Cloud Publish
-                    </button>
+                    <span className="shrink-0 rounded-xl border border-slate-500/40 bg-slate-500/15 px-3.5 py-1.5 text-xs font-semibold text-slate-300">
+                      🖥 Local Render Only
+                    </span>
                   )}
                 </div>
               );
@@ -654,20 +651,20 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        {/* Live GitHub Actions Cloud Runs */}
+        {/* Live GitHub Actions Publish Runs */}
         <div className="rounded-2xl border border-white/10 bg-white/5 p-6">
           <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-lg font-bold text-white">Cloud Render Runs (GitHub Actions)</h2>
+            <h2 className="text-lg font-bold text-white">Scheduled Publish Runs (GitHub Actions)</h2>
             <span className="text-xs text-purple-200/60">
               {wfConfigured ? "Connected" : "Add GITHUB_PAT"}
             </span>
           </div>
           {!wfConfigured ? (
             <div className="rounded-xl border border-amber-400/25 bg-amber-500/5 p-4 text-xs text-amber-100/90">
-              Vercel → Settings → Environment Variables માં <code>GITHUB_PAT</code> ઉમેરો એટલે અહીં Cloud Render &amp; Publish નો live status દેખાશે.
+              Vercel → Settings → Environment Variables માં <code>GITHUB_PAT</code> ઉમેરો એટલે અહીં Scheduled Publish નો live status દેખાશે.
             </div>
           ) : runs.length === 0 ? (
-            <p className="text-xs text-purple-200/60">No cloud runs triggered yet. Click &quot;Cloud Publish&quot; on any story!</p>
+            <p className="text-xs text-purple-200/60">No publish runs triggered yet.</p>
           ) : (
             <div className="space-y-2.5">
               {runs.map((r) => (

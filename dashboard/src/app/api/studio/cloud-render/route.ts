@@ -8,71 +8,14 @@ function getGitHubConfig() {
   return { token, repo };
 }
 
-export async function POST(req: NextRequest) {
-  const { token, repo } = getGitHubConfig();
-  if (!token) {
-    return NextResponse.json(
-      { ok: false, error: "GITHUB_PAT is not configured on Vercel." },
-      { status: 500 }
-    );
-  }
-
-  try {
-    const body = await req.json();
-    const { spec, publishYoutube = false } = body as {
-      spec: Record<string, unknown>;
-      publishYoutube?: boolean;
-    };
-
-    if (!spec || !spec.id) {
-      return NextResponse.json({ ok: false, error: "Missing StorySpec" }, { status: 400 });
-    }
-
-    const storyId = String(spec.id);
-    const specB64 = Buffer.from(JSON.stringify(spec), "utf-8").toString("base64");
-
-    const ghRes = await fetch(
-      `https://api.github.com/repos/${repo}/actions/workflows/render_studio_video.yml/dispatches`,
-      {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          Accept: "application/vnd.github+json",
-          "X-GitHub-Api-Version": "2022-11-28",
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          ref: "main",
-          inputs: {
-            story_id: storyId,
-            spec_b64: specB64,
-            publish_youtube: publishYoutube ? "true" : "false",
-          },
-        }),
-      }
-    );
-
-    if (!ghRes.ok) {
-      const errText = await ghRes.text();
-      return NextResponse.json(
-        { ok: false, error: `GitHub Cloud Render dispatch failed (${ghRes.status}): ${errText}` },
-        { status: ghRes.status }
-      );
-    }
-
-    return NextResponse.json({
-      ok: true,
-      storyId,
-      repo,
-      expectedDownloadUrl: `https://github.com/${repo}/releases/download/studio-renders/${encodeURIComponent(storyId)}.mp4`,
-      actionsUrl: `https://github.com/${repo}/actions/workflows/render_studio_video.yml`,
-    });
-  } catch (err: unknown) {
-    return NextResponse.json(
-      { ok: false, error: err instanceof Error ? err.message : String(err) },
-      { status: 500 }
-    );
-  }
+export async function POST() {
+  return NextResponse.json(
+    {
+      ok: false,
+      error: "Cloud video rendering is disabled. Render locally on Mac and schedule with scripts/schedule_local_video.py.",
+    },
+    { status: 410 }
+  );
 }
 
 export async function GET(req: NextRequest) {
