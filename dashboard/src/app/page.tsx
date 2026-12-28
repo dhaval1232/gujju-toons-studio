@@ -60,6 +60,14 @@ interface AnalyticsData {
     mediaCount: number;
     recentReels: VideoItem[];
   };
+  facebook?: {
+    mode: "live" | "demo" | "error";
+    error?: string;
+    pageName: string;
+    followers: number;
+    videoCount: number;
+    recentVideos: VideoItem[];
+  };
   stories: StoryItem[];
 }
 
@@ -241,6 +249,7 @@ export default function DashboardPage() {
             <>
               <StatusBadge mode={data.youtube.mode} label="YT" />
               <StatusBadge mode={data.instagram.mode} label="IG" />
+              {data.facebook && <StatusBadge mode={data.facebook.mode} label="FB" />}
             </>
           )}
           <button
@@ -254,7 +263,7 @@ export default function DashboardPage() {
       </header>
 
       {/* KPI Row */}
-      <section className="mb-8 grid grid-cols-2 gap-4 lg:grid-cols-5">
+      <section className="mb-8 grid grid-cols-2 gap-4 lg:grid-cols-6">
         <div className="rounded-2xl border border-white/10 bg-white/5 p-5">
           <p className="text-xs font-medium text-purple-200/70">YouTube Subscribers</p>
           <p className="mt-2 text-3xl font-extrabold text-white">
@@ -280,6 +289,13 @@ export default function DashboardPage() {
             {data ? data.instagram.followers.toLocaleString() : "—"}
           </p>
           <p className="mt-1 text-xs text-pink-300/80">{data?.instagram.mediaCount ?? 0} Reels</p>
+        </div>
+        <div className="rounded-2xl border border-white/10 bg-white/5 p-5">
+          <p className="text-xs font-medium text-purple-200/70">Facebook Followers</p>
+          <p className="mt-2 text-3xl font-extrabold text-white">
+            {data?.facebook ? data.facebook.followers.toLocaleString() : "—"}
+          </p>
+          <p className="mt-1 text-xs text-sky-300/80">{data?.facebook?.pageName ?? "Gujju Toons"}</p>
         </div>
         <div className="col-span-2 rounded-2xl border border-amber-400/25 bg-gradient-to-br from-amber-500/15 to-orange-500/5 p-5 lg:col-span-1">
           <p className="text-xs font-medium text-amber-200/80">Daily Schedule (IST)</p>
@@ -571,6 +587,48 @@ export default function DashboardPage() {
               </div>
             ))}
           </div>
+        </div>
+
+        {/* Facebook Page Videos/Reels Gallery */}
+        <div className="rounded-2xl border border-white/10 bg-white/5 p-6 lg:col-span-2">
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="text-lg font-bold text-white">Facebook Page ({data?.facebook?.pageName || "Gujju Toons"})</h2>
+            <span className="text-xs text-purple-200/60">
+              {data?.facebook?.mode === "live" ? "Live" : data?.facebook?.mode === "error" ? "Error" : "Ready"}
+            </span>
+          </div>
+          {(data?.facebook?.recentVideos || []).length === 0 ? (
+            <p className="text-xs text-purple-200/60">
+              {data?.facebook?.error ? `Facebook API: ${data.facebook.error}` : "હજી સુધી Facebook Page પર કોઈ Reels/Videos નથી."}
+            </p>
+          ) : (
+            <div className="space-y-3">
+              {(data?.facebook?.recentVideos || []).map((v) => (
+                <div
+                  key={v.id}
+                  className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/30 p-4"
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-semibold text-sky-100">{v.title}</p>
+                    <div className="mt-1.5 flex gap-4 text-xs text-purple-200/80">
+                      {v.views > 0 && <span>▶ {v.views.toLocaleString()}</span>}
+                      <span className="text-purple-300/50">{v.publishedAt}</span>
+                    </div>
+                  </div>
+                  {v.url && (
+                    <a
+                      href={v.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="shrink-0 rounded-xl bg-sky-600 px-3.5 py-2 text-xs font-bold text-white transition hover:bg-sky-500"
+                    >
+                      ↗ Open
+                    </a>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </section>
 

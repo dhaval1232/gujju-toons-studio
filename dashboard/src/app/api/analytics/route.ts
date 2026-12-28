@@ -178,9 +178,24 @@ async function fetchYouTubeData() {
   }
 }
 
+function loadLocalJsonConfig(fileName: string): Record<string, string> | null {
+  const candidates = [
+    path.resolve(process.cwd(), "..", "config", fileName),
+    path.resolve(process.cwd(), "config", fileName),
+  ];
+  const filePath = candidates.find((p) => fs.existsSync(p));
+  if (!filePath) return null;
+  try {
+    return JSON.parse(fs.readFileSync(filePath, "utf-8")) as Record<string, string>;
+  } catch {
+    return null;
+  }
+}
+
 async function fetchInstagramData() {
-  const igUserId = process.env.IG_USER_ID;
-  const token = process.env.IG_ACCESS_TOKEN;
+  const localCfg = loadLocalJsonConfig("instagram.json");
+  const igUserId = process.env.IG_USER_ID?.trim() || localCfg?.ig_user_id;
+  const token = process.env.IG_ACCESS_TOKEN?.trim() || localCfg?.access_token;
 
   if (!igUserId || !token) {
     return {
@@ -258,10 +273,85 @@ async function fetchInstagramData() {
   }
 }
 
+async function fetchFacebookData() {
+  const localCfg = loadLocalJsonConfig("facebook.json");
+  const pageId = process.env.FB_PAGE_ID?.trim() || localCfg?.page_id;
+  const token = process.env.FB_ACCESS_TOKEN?.trim() || localCfg?.access_token;
+
+  if (!pageId || !token) {
+    return {
+      mode: "demo" as const,
+      pageName: "Gujju Toons",
+      followers: 0,
+      videoCount: 0,
+      recentVideos: [] as VideoItem[],
+    };
+  }
+
+  try {
+    const profileRes = await fetch(
+      `https://graph.facebook.com/v21.0/${encodeURIComponent(pageId)}?fields=name,followers_count,fan_count&access_token=${encodeURIComponent(token)}`,
+      { cache: "no-store" }
+    );
+    const profile = await profileRes.json();
+    if (!profileRes.ok || profile.error) {
+      return {
+        mode: "error" as const,
+        error: profile.error?.message || `Facebook API HTTP ${profileRes.status}`,
+        pageName: "Gujju Toons",
+        followers: 0,
+        videoCount: 0,
+        recentVideos: [],
+      };
+    }
+
+    const vidRes = await fetch(
+      `https://graph.facebook.com/v21.0/${encodeURIComponent(pageId)}/videos?fields=id,title,description,created_time,permalink_url,views&limit=5&access_token=${encodeURIComponent(token)}`,
+      { cache: "no-store" }
+    );
+    const vidJson = await vidRes.json();
+
+    const recentVideos: VideoItem[] = (vidJson.data || []).map((v: {
+      id: string;
+      title?: string;
+      description?: string;
+      created_time?: string;
+      permalink_url?: string;
+      views?: number;
+    }) => ({
+      id: v.id,
+      title: (v.title || v.description || "Gujju Toons Video").split("\n")[0].slice(0, 70),
+      views: Number(v.views || 0),
+      likes: 0,
+      comments: 0,
+      publishedAt: (v.created_time || "").slice(0, 10),
+      url: v.permalink_url ? `https://www.facebook.com${v.permalink_url}` : undefined,
+    }));
+
+    return {
+      mode: "live" as const,
+      pageName: profile.name || "Gujju Toons",
+      followers: Number(profile.followers_count ?? profile.fan_count ?? 0),
+      videoCount: recentVideos.length,
+      recentVideos,
+    };
+  } catch (err) {
+    return {
+      mode: "error" as const,
+      error: err instanceof Error ? err.message : "Facebook API error",
+      pageName: "Gujju Toons",
+      followers: 0,
+      videoCount: 0,
+      recentVideos: [],
+    };
+  }
+}
+
 export async function GET() {
-  const [youtube, instagram, stories] = await Promise.all([
+  const [youtube, instagram, facebook, stories] = await Promise.all([
     fetchYouTubeData(),
     fetchInstagramData(),
+    fetchFacebookData(),
     Promise.resolve(loadLocalStories()),
   ]);
 
@@ -269,6 +359,7 @@ export async function GET() {
     updatedAt: new Date().toISOString(),
     youtube,
     instagram,
+    facebook,
     stories,
   });
 }

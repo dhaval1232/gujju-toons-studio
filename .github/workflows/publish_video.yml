@@ -35,11 +35,12 @@ jobs:
         run: |
           pip install --quiet google-api-python-client google-auth-oauthlib requests
 
-      - name: Restore YouTube & Instagram credentials from Secrets
+      - name: Restore YouTube, Instagram & Facebook credentials from Secrets
         env:
           YT_CLIENT_SECRET_JSON: ${{ secrets.YT_CLIENT_SECRET_JSON }}
           YT_TOKEN_JSON: ${{ secrets.YT_TOKEN_JSON }}
           IG_CONFIG_JSON: ${{ secrets.IG_CONFIG_JSON }}
+          FB_CONFIG_JSON: ${{ secrets.FB_CONFIG_JSON }}
         run: |
           mkdir -p config
           if [ -n "$YT_CLIENT_SECRET_JSON" ]; then
@@ -51,6 +52,9 @@ jobs:
           if [ -n "$IG_CONFIG_JSON" ]; then
             printf '%s' "$IG_CONFIG_JSON" > config/instagram.json
           fi
+          if [ -n "$FB_CONFIG_JSON" ]; then
+            printf '%s' "$FB_CONFIG_JSON" > config/facebook.json
+          fi
 
       - name: Publish Next Scheduled Video from Queue
         id: cloud_queue
@@ -61,7 +65,7 @@ jobs:
           import json, os, subprocess
           from pathlib import Path
           from engine.seo import build_youtube_metadata
-          from scripts.publish import publish_youtube
+          from scripts.publish import publish_youtube, publish_instagram, publish_facebook
 
           q_path = Path("config/cloud_queue.json")
           if not q_path.exists():
@@ -90,6 +94,18 @@ jobs:
               category=(item.get("category") or "devotional").strip(),
           )
           publish_youtube(mp4, yt_title, desc, tags)
+
+          social_caption = f"{yt_title}\n\n{desc[:1500]}".strip()
+          if Path("config/instagram.json").exists():
+              try:
+                  publish_instagram(mp4, social_caption)
+              except Exception as exc:
+                  print(f"[Instagram][WARN] Publish failed: {exc}")
+          if Path("config/facebook.json").exists():
+              try:
+                  publish_facebook(mp4, social_caption)
+              except Exception as exc:
+                  print(f"[Facebook][WARN] Publish failed: {exc}")
 
           items[vname]["status"] = "published"
           q_path.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

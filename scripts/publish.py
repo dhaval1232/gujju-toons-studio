@@ -15,6 +15,7 @@ CONFIG_DIR = ROOT / "config"
 YT_SECRET_PATH = CONFIG_DIR / "youtube_client_secret.json"
 YT_TOKEN_PATH = CONFIG_DIR / "youtube_token.json"
 IG_CONFIG_PATH = CONFIG_DIR / "instagram.json"
+FB_CONFIG_PATH = CONFIG_DIR / "facebook.json"
 
 YT_SCOPES = ["https://www.googleapis.com/auth/youtube.upload"]
 GRAPH_API_VERSION = "v21.0"
@@ -98,14 +99,17 @@ def publish_instagram(
         print(f"[DRY-RUN][Instagram] Would upload {video_path.name} | caption={caption[:60]!r}...")
         return "dry-run-ig-id"
 
-    if not IG_CONFIG_PATH.exists():
+    if IG_CONFIG_PATH.exists():
+        cfg = json.loads(IG_CONFIG_PATH.read_text(encoding="utf-8"))
+        ig_user_id = cfg["ig_user_id"]
+        access_token = cfg["access_token"]
+    elif os.environ.get("IG_USER_ID") and os.environ.get("IG_ACCESS_TOKEN"):
+        ig_user_id = os.environ["IG_USER_ID"].strip()
+        access_token = os.environ["IG_ACCESS_TOKEN"].strip()
+    else:
         raise FileNotFoundError(
-            f"Missing {IG_CONFIG_PATH}. Copy config/instagram.example.json -> config/instagram.json and fill credentials."
+            f"Missing {IG_CONFIG_PATH} (or IG_USER_ID/IG_ACCESS_TOKEN env vars). Copy config/instagram.example.json -> config/instagram.json and fill credentials."
         )
-
-    cfg = json.loads(IG_CONFIG_PATH.read_text(encoding="utf-8"))
-    ig_user_id = cfg["ig_user_id"]
-    access_token = cfg["access_token"]
 
     base_url = f"https://graph.facebook.com/{GRAPH_API_VERSION}"
 
@@ -173,6 +177,75 @@ def publish_instagram(
     return media_id
 
 
+def publish_facebook(
+    video_path: Path,
+    caption: str,
+    dry_run: bool = False,
+) -> str:
+    """Upload a local 9:16 video as a Facebook Page Reel via Meta Video Reels API."""
+    if dry_run:
+        print(f"[DRY-RUN][Facebook] Would upload {video_path.name} | caption={caption[:60]!r}...")
+        return "dry-run-fb-id"
+
+    if FB_CONFIG_PATH.exists():
+        cfg = json.loads(FB_CONFIG_PATH.read_text(encoding="utf-8"))
+        page_id = cfg["page_id"]
+        access_token = cfg["access_token"]
+    elif os.environ.get("FB_PAGE_ID") and os.environ.get("FB_ACCESS_TOKEN"):
+        page_id = os.environ["FB_PAGE_ID"].strip()
+        access_token = os.environ["FB_ACCESS_TOKEN"].strip()
+    else:
+        raise FileNotFoundError(
+            f"Missing {FB_CONFIG_PATH} (or FB_PAGE_ID/FB_ACCESS_TOKEN env vars). Copy config/facebook.example.json -> config/facebook.json and fill credentials."
+        )
+
+    base_url = f"https://graph.facebook.com/{GRAPH_API_VERSION}"
+
+    # 1. Start Facebook Page Reel upload session
+    init_resp = requests.post(
+        f"{base_url}/{page_id}/video_reels",
+        data={"upload_phase": "start", "access_token": access_token},
+        timeout=30,
+    )
+    init_resp.raise_for_status()
+    init_data = init_resp.json()
+    video_id = init_data["video_id"]
+    upload_url = init_data["upload_url"]
+    print(f"[Facebook] Upload session created: {video_id}")
+
+    # 2. Upload local MP4 bytes directly
+    file_size = video_path.stat().st_size
+    with video_path.open("rb") as f:
+        up_resp = requests.post(
+            upload_url,
+            headers={
+                "Authorization": f"OAuth {access_token}",
+                "offset": "0",
+                "file_size": str(file_size),
+            },
+            data=f,
+            timeout=300,
+        )
+    up_resp.raise_for_status()
+    print("[Facebook] Video bytes uploaded, publishing Reel...")
+
+    # 3. Finish & publish Facebook Page Reel
+    fin_resp = requests.post(
+        f"{base_url}/{page_id}/video_reels",
+        data={
+            "upload_phase": "finish",
+            "video_id": video_id,
+            "video_state": "PUBLISHED",
+            "description": caption[:2200],
+            "access_token": access_token,
+        },
+        timeout=60,
+    )
+    fin_resp.raise_for_status()
+    print(f"[Facebook] Published Page Reel ID: {video_id}")
+    return video_id
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Publish a Gujju Toons 9:16 video to YouTube & Instagram.")
     parser.add_argument("video", type=Path, help="Path to MP4 file")
@@ -180,28 +253,34 @@ def main() -> None:
     parser.add_argument("--caption", default="", help="Fallback caption / description")
     parser.add_argument("--youtube-description", default="", help="Dedicated YouTube SEO description")
     parser.add_argument("--instagram-caption", default="", help="Dedicated Instagram Reels caption")
+    parser.add_argument("--facebook-caption", default="", help="Dedicated Facebook Page Reels caption")
     parser.add_argument("--tags", default="GujjuToons,GujaratiStory,Shorts,Reels", help="Comma-separated tags")
     parser.add_argument("--privacy", default="public", choices=["public", "unlisted", "private"])
     parser.add_argument("--youtube", action="store_true", help="Upload to YouTube Shorts")
     parser.add_argument("--instagram", action="store_true", help="Upload to Instagram Reels")
+    parser.add_argument("--facebook", action="store_true", help="Upload to Facebook Page Reels")
     parser.add_argument("--dry-run", action="store_true", help="Validate inputs without uploading")
     args = parser.parse_args()
 
     if not args.video.exists():
         sys.exit(f"Video not found: {args.video}")
 
-    if not args.youtube and not args.instagram:
+    if not args.youtube and not args.instagram and not args.facebook:
         args.youtube = True
         args.instagram = True
+        args.facebook = True
 
     yt_desc = args.youtube_description or args.caption or f"{args.title}\n\n#GujjuToons #GujaratiStory #Shorts"
     ig_cap = args.instagram_caption or args.caption or f"{args.title}\n\n#GujjuToons #GujaratiStory #GujaratiReels"
+    fb_cap = args.facebook_caption or ig_cap
     tags = [t.strip() for t in args.tags.split(",") if t.strip()]
 
     if args.youtube:
         publish_youtube(args.video, args.title, yt_desc, tags, privacy=args.privacy, dry_run=args.dry_run)
     if args.instagram:
         publish_instagram(args.video, ig_cap, dry_run=args.dry_run)
+    if args.facebook:
+        publish_facebook(args.video, fb_cap, dry_run=args.dry_run)
 
 
 if __name__ == "__main__":

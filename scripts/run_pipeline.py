@@ -22,6 +22,7 @@ def main() -> None:
     parser.add_argument("--render-vikram", action="store_true", help="Re-render Vikram-Betal before publishing")
     parser.add_argument("--youtube", action="store_true", help="Publish to YouTube Shorts")
     parser.add_argument("--instagram", action="store_true", help="Publish to Instagram Reels")
+    parser.add_argument("--facebook", action="store_true", help="Publish to Facebook Page Reels")
     parser.add_argument("--privacy", default="public", choices=["public", "unlisted", "private"])
     parser.add_argument("--dry-run", action="store_true", help="Test pipeline without actual upload")
     args = parser.parse_args()
@@ -58,6 +59,8 @@ def main() -> None:
         pub_cmd.append("--youtube")
     if args.instagram:
         pub_cmd.append("--instagram")
+    if args.facebook:
+        pub_cmd.append("--facebook")
     if args.dry_run:
         pub_cmd.append("--dry-run")
 
