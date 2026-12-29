@@ -12,6 +12,7 @@ const PUBLIC_PATHS = [
   "/favicon.ico",
   "/api/auth/login",
   "/api/auth/logout",
+  "/api/trigger-publish",
 ];
 
 function isPublicPath(pathname: string): boolean {
