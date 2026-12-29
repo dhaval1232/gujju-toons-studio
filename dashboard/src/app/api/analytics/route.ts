@@ -355,7 +355,7 @@ async function fetchFacebookData() {
     }
 
     const vidRes = await fetch(
-      `https://graph.facebook.com/v21.0/${encodeURIComponent(pageId)}/videos?fields=id,title,description,created_time,permalink_url,picture,likes.summary(true),comments.summary(true)&limit=10&access_token=${encodeURIComponent(token)}`,
+      `https://graph.facebook.com/v21.0/${encodeURIComponent(pageId)}/videos?fields=id,title,description,created_time,permalink_url,picture,likes.summary(true),comments.summary(true)&limit=25&access_token=${encodeURIComponent(token)}`,
       { cache: "no-store" }
     );
     const vidJson = await vidRes.json();
@@ -387,13 +387,22 @@ async function fetchFacebookData() {
         let views = 0;
         try {
           const insRes = await fetch(
-            `https://graph.facebook.com/v21.0/${encodeURIComponent(v.id)}/video_insights?metric=total_video_views&access_token=${encodeURIComponent(token)}`,
+            `https://graph.facebook.com/v21.0/${encodeURIComponent(v.id)}/video_insights?metric=fb_reels_total_plays,blue_reels_play_count,total_video_views&access_token=${encodeURIComponent(token)}`,
             { cache: "no-store" }
           );
           if (insRes.ok) {
             const insJson = await insRes.json();
-            const val = insJson.data?.[0]?.values?.[0]?.value;
-            if (typeof val === "number") views = val;
+            const rows = (insJson.data || []) as Array<{ name?: string; values?: Array<{ value?: number }> }>;
+            const byName = new Map<string, number>();
+            for (const row of rows) {
+              const val = row.values?.[0]?.value;
+              if (row.name && typeof val === "number") byName.set(row.name, val);
+            }
+            views =
+              byName.get("fb_reels_total_plays") ??
+              byName.get("blue_reels_play_count") ??
+              byName.get("total_video_views") ??
+              0;
           }
         } catch {
           // Ignore per-video insight failures
