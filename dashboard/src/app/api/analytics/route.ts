@@ -215,7 +215,7 @@ async function fetchInstagramData() {
   try {
     const profileRes = await fetch(
       `https://graph.facebook.com/v21.0/${encodeURIComponent(igUserId)}?fields=username,followers_count,media_count&access_token=${encodeURIComponent(token)}`,
-      { cache: "no-store" }
+      { next: { revalidate: 300 } }
     );
     const profile = await profileRes.json();
     if (!profileRes.ok || profile.error) {
@@ -232,7 +232,7 @@ async function fetchInstagramData() {
 
     const mediaRes = await fetch(
       `https://graph.facebook.com/v21.0/${encodeURIComponent(igUserId)}/media?fields=id,caption,like_count,comments_count,timestamp,permalink,media_type,thumbnail_url&limit=10&access_token=${encodeURIComponent(token)}`,
-      { cache: "no-store" }
+      { next: { revalidate: 300 } }
     );
     const mediaJson = await mediaRes.json();
     if (!mediaRes.ok || mediaJson.error) {
@@ -266,7 +266,7 @@ async function fetchInstagramData() {
         try {
           const insRes = await fetch(
             `https://graph.facebook.com/v21.0/${encodeURIComponent(m.id)}/insights?metric=views,reach,saved,shares&access_token=${encodeURIComponent(token)}`,
-            { cache: "no-store" }
+            { next: { revalidate: 300 } }
           );
           if (insRes.ok) {
             const insJson = await insRes.json();

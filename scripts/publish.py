@@ -235,8 +235,10 @@ def publish_facebook(
     video_path: Path,
     caption: str,
     dry_run: bool = False,
+    video_url: str = "",
 ) -> str:
-    """Upload a local 9:16 video as a Facebook Page Reel via Meta Video Reels API (with /videos fallback)."""
+    """Publish a 9:16 video to a Facebook Page using the reliable single-call /{page_id}/videos endpoint
+    (same pattern as instagram-automation), avoiding the fragile 3-step /video_reels session flow."""
     if dry_run:
         print(f"[DRY-RUN][Facebook] Would upload {video_path.name} | caption={caption[:60]!r}...")
         return "dry-run-fb-id"
@@ -256,63 +258,25 @@ def publish_facebook(
     base_url = f"https://graph.facebook.com/{GRAPH_API_VERSION}"
     page_token = _resolve_fb_page_token(base_url, page_id, access_token)
 
-    # 1. Primary path: Facebook Page Video Reels API
-    init_resp = requests.post(
-        f"{base_url}/{page_id}/video_reels",
-        data={"upload_phase": "start", "access_token": page_token},
-        timeout=30,
-    )
-    if init_resp.ok:
-        init_data = init_resp.json()
-        video_id = init_data["video_id"]
-        upload_url = init_data["upload_url"]
-        print(f"[Facebook] Upload session created: {video_id}")
-
-        file_size = video_path.stat().st_size
-        with video_path.open("rb") as f:
-            up_resp = requests.post(
-                upload_url,
-                headers={
-                    "Authorization": f"OAuth {page_token}",
-                    "offset": "0",
-                    "file_size": str(file_size),
-                },
-                data=f,
-                timeout=300,
-            )
-        _raise_with_body(up_resp, "Facebook Reel Upload")
-        print("[Facebook] Video bytes uploaded, publishing Reel...")
-
-        fin_resp = requests.post(
-            f"{base_url}/{page_id}/video_reels",
-            data={
-                "upload_phase": "finish",
-                "video_id": video_id,
-                "video_state": "PUBLISHED",
-                "description": caption[:2200],
-                "access_token": page_token,
-            },
-            timeout=60,
-        )
-        _raise_with_body(fin_resp, "Facebook Reel Finish")
-        print(f"[Facebook] Published Page Reel ID: {video_id}")
-        return video_id
-
-    # Log exact error from /video_reels before falling back
-    print(f"[Facebook][WARN] /video_reels returned HTTP {init_resp.status_code}: {init_resp.text[:500]}")
-
-    # 2. Fallback path: Standard Facebook Page /videos upload
-    print("[Facebook] Trying fallback upload via /{page_id}/videos...")
-    with video_path.open("rb") as f:
+    # Single-call /{page_id}/videos (reliable, fewer API calls, matches instagram-automation)
+    if video_url:
         vid_resp = requests.post(
             f"{base_url}/{page_id}/videos",
-            data={"description": caption[:2200], "access_token": page_token},
-            files={"source": (video_path.name, f, "video/mp4")},
-            timeout=300,
+            data={"file_url": video_url, "description": caption[:2200], "access_token": page_token},
+            timeout=120,
         )
-    _raise_with_body(vid_resp, "Facebook Videos Fallback")
-    video_id = vid_resp.json().get("id", "")
-    print(f"[Facebook] Published Page Video ID (fallback): {video_id}")
+    else:
+        with video_path.open("rb") as f:
+            vid_resp = requests.post(
+                f"{base_url}/{page_id}/videos",
+                data={"description": caption[:2200], "access_token": page_token},
+                files={"source": (video_path.name, f, "video/mp4")},
+                timeout=300,
+            )
+    _raise_with_body(vid_resp, "Facebook Page Video Publish")
+    data = vid_resp.json()
+    video_id = str(data.get("post_id") or data.get("id") or "")
+    print(f"[Facebook] Published Page Video ID: {video_id}")
     return video_id
 
 
