@@ -1,0 +1,378 @@
+{
+  "id": "jadui_kuvo_khedut",
+  "title": "જાદુઈ કૂવો અને ગરીબ ખેડૂત",
+  "topic": "એક ગરીબ ખેડૂત અને જાદુઈ કૂવાની બોધકથા",
+  "category": "moral",
+  "mood": "inspirational",
+  "aspectRatio": "9:16",
+  "width": 1080,
+  "height": 1920,
+  "fps": 30,
+  "targetDurationSec": 60,
+  "voice": {
+    "voiceId": "gu-IN-NiranjanNeural",
+    "rate": "+22%",
+    "style": "storyteller"
+  },
+  "branding": {
+    "brandName": "Gujju Toons",
+    "handle": "@GujjuToons",
+    "logoPath": "logo.png",
+    "showCornerLogo": true,
+    "cornerPosition": "top-right",
+    "includeOutro": true,
+    "outroNarration": "વાર્તા ગમી હોય તો લાઈક અને શેર કરો. આવી અવનવી વાર્તાઓ જોવા આજે જ Gujju Toons ચેનલને સબ્સ્ક્રાઇબ કરો!"
+  },
+  "subtitles": {
+    "backgroundColor": "#f6ecd4",
+    "borderColor": "#c9a86a",
+    "textColor": "#2c1810",
+    "highlightColor": "#c62828",
+    "fontSize": 38,
+    "bottomOffset": 240,
+    "maxLines": 2
+  },
+  "characters": {
+    "farmer": {
+      "id": "farmer",
+      "name": "ખેડૂત",
+      "archetype": "villager",
+      "skinTone": "#c68652",
+      "hairColor": "#22150d",
+      "primaryColor": "#d97706",
+      "secondaryColor": "#9a3412",
+      "accentColor": "#f4ecd8",
+      "hasMustache": true,
+      "hasTurban": true,
+      "ageGroup": "adult",
+      "scale": 1.15
+    },
+    "sadhu": {
+      "id": "sadhu",
+      "name": "વૃદ્ધ સાધુ",
+      "archetype": "sadhu",
+      "skinTone": "#cc8e5a",
+      "hairColor": "#f2f0ec",
+      "primaryColor": "#e65100",
+      "secondaryColor": "#bf360c",
+      "accentColor": "#ffd54f",
+      "hasBeard": true,
+      "hasMustache": true,
+      "hasTilak": true,
+      "hasMala": true,
+      "accessory": "staff",
+      "ageGroup": "elder",
+      "scale": 1.16
+    },
+    "villager_woman": {
+      "id": "villager_woman",
+      "name": "ગામની સ્ત્રી",
+      "archetype": "woman",
+      "skinTone": "#c98b5b",
+      "hairColor": "#1d120b",
+      "primaryColor": "#2e7d32",
+      "secondaryColor": "#f5b041",
+      "accentColor": "#ffd54f",
+      "hasSari": true,
+      "hasBindi": true,
+      "accessory": "pot",
+      "ageGroup": "adult",
+      "scale": 1.02
+    },
+    "villager_man": {
+      "id": "villager_man",
+      "name": "ગામલોક",
+      "archetype": "villager",
+      "skinTone": "#bf7e4c",
+      "hairColor": "#231710",
+      "primaryColor": "#1e6091",
+      "secondaryColor": "#184e77",
+      "accentColor": "#efe6d2",
+      "hasMustache": true,
+      "hasTurban": true,
+      "ageGroup": "adult",
+      "scale": 1.04
+    }
+  },
+  "scenes": [
+    {
+      "id": "scene_01",
+      "title": "જાદુઈ કૂવો",
+      "durationSec": 4,
+      "environment": "forest",
+      "environmentVariant": "normal",
+      "timeOfDay": "sunset",
+      "weather": "sparkles",
+      "camera": "slow_zoom_in",
+      "emotion": "surprise",
+      "narration": "એક ગરીબ ખેડૂતને એવો જાદુઈ કૂવો મળ્યો, જે કોઈપણ એક ઇચ્છા પૂરી કરી શકતો હતો!",
+      "speakerCharacterId": "farmer",
+      "props": ["magic_well"],
+      "characters": [
+        {
+          "characterId": "farmer",
+          "x": 230,
+          "y": 1410,
+          "scale": 1.15,
+          "view": "threeQuarter",
+          "action": "standing",
+          "expression": "surprise"
+        }
+      ],
+      "sfx": [
+        { "type": "magic_hum", "atSec": 0.1, "volume": 0.42 },
+        { "type": "sparkle", "atSec": 0.8, "volume": 0.48 }
+      ],
+      "transition": "none"
+    },
+    {
+      "id": "scene_02",
+      "title": "ભયંકર દુષ્કાળ",
+      "durationSec": 8,
+      "environment": "village",
+      "environmentVariant": "drought",
+      "timeOfDay": "day",
+      "weather": "dust",
+      "camera": "pan_right",
+      "emotion": "sad",
+      "narration": "એક ગામમાં ભયંકર દુષ્કાળ પડ્યો હતો. ખેડૂત પાણીની શોધમાં જંગલમાં ગયો.",
+      "speakerCharacterId": "farmer",
+      "props": ["empty_pots"],
+      "characters": [
+        {
+          "characterId": "farmer",
+          "x": 260,
+          "y": 1415,
+          "scale": 1.05,
+          "view": "threeQuarter",
+          "action": "walking",
+          "expression": "sad"
+        },
+        {
+          "characterId": "villager_woman",
+          "x": 790,
+          "y": 1410,
+          "scale": 1.02,
+          "view": "threeQuarter",
+          "action": "standing",
+          "expression": "sad",
+          "flipX": true
+        }
+      ],
+      "sfx": [
+        { "type": "wind", "atSec": 0.2, "volume": 0.4 }
+      ],
+      "transition": "crossfade"
+    },
+    {
+      "id": "scene_03",
+      "title": "વૃદ્ધ સાધુ સાથે મુલાકાત",
+      "durationSec": 8,
+      "environment": "forest",
+      "environmentVariant": "normal",
+      "timeOfDay": "dawn",
+      "weather": "fireflies",
+      "camera": "wide_reveal",
+      "emotion": "surprise",
+      "narration": "ત્યાં તેને એક વૃદ્ધ સાધુ મળ્યા.",
+      "speakerCharacterId": "sadhu",
+      "props": ["magic_well"],
+      "characters": [
+        {
+          "characterId": "farmer",
+          "x": 210,
+          "y": 1410,
+          "scale": 1.06,
+          "view": "threeQuarter",
+          "action": "walking",
+          "expression": "surprise"
+        },
+        {
+          "characterId": "sadhu",
+          "x": 850,
+          "y": 1410,
+          "scale": 1.08,
+          "view": "threeQuarter",
+          "action": "standing",
+          "expression": "smiling",
+          "flipX": true
+        }
+      ],
+      "sfx": [
+        { "type": "forest_birds", "atSec": 0.2, "volume": 0.36 },
+        { "type": "temple_bell", "atSec": 1.1, "volume": 0.3 }
+      ],
+      "transition": "crossfade"
+    },
+    {
+      "id": "scene_04",
+      "title": "જાદુઈ કૂવાનું રહસ્ય",
+      "durationSec": 8,
+      "environment": "forest",
+      "environmentVariant": "normal",
+      "timeOfDay": "divine",
+      "weather": "sparkles",
+      "camera": "slow_zoom_in",
+      "emotion": "smiling",
+      "narration": "સાધુએ કહ્યું, આ જાદુઈ કૂવા પાસે તું એક ઇચ્છા માંગી શકે છે. ખેડૂત ઇચ્છે તો સોનું, પૈસા કે મોટો મહેલ માંગી શકતો હતો.",
+      "speakerCharacterId": "sadhu",
+      "props": ["magic_well", "wish_vision"],
+      "characters": [
+        {
+          "characterId": "sadhu",
+          "x": 845,
+          "y": 1410,
+          "scale": 1.08,
+          "view": "threeQuarter",
+          "action": "speaking",
+          "expression": "smiling",
+          "flipX": true
+        },
+        {
+          "characterId": "farmer",
+          "x": 215,
+          "y": 1410,
+          "scale": 1.06,
+          "view": "threeQuarter",
+          "action": "standing",
+          "expression": "surprise"
+        }
+      ],
+      "sfx": [
+        { "type": "sparkle", "atSec": 0.4, "volume": 0.45 },
+        { "type": "magic_hum", "atSec": 2.2, "volume": 0.35 }
+      ],
+      "transition": "crossfade"
+    },
+    {
+      "id": "scene_05",
+      "title": "નિઃસ્વાર્થ પ્રાર્થના",
+      "durationSec": 10,
+      "environment": "forest",
+      "environmentVariant": "normal",
+      "timeOfDay": "divine",
+      "weather": "sparkles",
+      "camera": "closeup",
+      "emotion": "devotion",
+      "narration": "પરંતુ ખેડૂતે હાથ જોડીને કહ્યું, હે ભગવાન! મારા ગામમાં વરસાદ વરસાવો, જેથી કોઈ ભૂખ્યું કે તરસ્યું ન રહે.",
+      "speakerCharacterId": "farmer",
+      "props": ["magic_well"],
+      "characters": [
+        {
+          "characterId": "farmer",
+          "x": 225,
+          "y": 1415,
+          "scale": 1.14,
+          "view": "threeQuarter",
+          "action": "praying",
+          "expression": "devotion"
+        },
+        {
+          "characterId": "sadhu",
+          "x": 845,
+          "y": 1410,
+          "scale": 1.06,
+          "view": "threeQuarter",
+          "action": "standing",
+          "expression": "smiling",
+          "flipX": true
+        }
+      ],
+      "sfx": [
+        { "type": "temple_bell", "atSec": 0.5, "volume": 0.38 },
+        { "type": "sparkle", "atSec": 3.0, "volume": 0.4 }
+      ],
+      "transition": "crossfade"
+    },
+    {
+      "id": "scene_06",
+      "title": "ધોધમાર વરસાદ અને ખુશી",
+      "durationSec": 8,
+      "environment": "village",
+      "environmentVariant": "rain",
+      "timeOfDay": "day",
+      "weather": "rain",
+      "camera": "slow_zoom_out",
+      "emotion": "happy",
+      "narration": "અચાનક આકાશમાં કાળાં વાદળો છવાઈ ગયાં અને ધોધમાર વરસાદ વરસવા લાગ્યો. ગામના બધા લોકો ખુશ થઈ ગયા.",
+      "speakerCharacterId": "farmer",
+      "props": ["green_crops"],
+      "characters": [
+        {
+          "characterId": "farmer",
+          "x": 265,
+          "y": 1408,
+          "scale": 1.06,
+          "view": "front",
+          "action": "standing",
+          "expression": "happy"
+        },
+        {
+          "characterId": "villager_woman",
+          "x": 540,
+          "y": 1412,
+          "scale": 1.02,
+          "view": "front",
+          "action": "standing",
+          "expression": "happy"
+        },
+        {
+          "characterId": "villager_man",
+          "x": 825,
+          "y": 1408,
+          "scale": 1.04,
+          "view": "front",
+          "action": "standing",
+          "expression": "happy"
+        }
+      ],
+      "sfx": [
+        { "type": "thunder", "atSec": 0.1, "volume": 0.48 },
+        { "type": "rain", "atSec": 0.5, "volume": 0.42 },
+        { "type": "rain", "atSec": 3.2, "volume": 0.36 },
+        { "type": "village_cheer", "atSec": 3.8, "volume": 0.42 }
+      ],
+      "transition": "crossfade"
+    },
+    {
+      "id": "scene_07",
+      "title": "વાર્તાનો બોધ",
+      "durationSec": 6,
+      "environment": "forest",
+      "environmentVariant": "lush",
+      "timeOfDay": "dawn",
+      "weather": "petals",
+      "camera": "slow_zoom_in",
+      "emotion": "smiling",
+      "narration": "સાધુએ કહ્યું, જે બીજાનું સુખ ઇચ્છે છે, તેના જીવનમાં પણ સુખ આવે છે.",
+      "speakerCharacterId": "sadhu",
+      "props": ["magic_well"],
+      "characters": [
+        {
+          "characterId": "sadhu",
+          "x": 830,
+          "y": 1410,
+          "scale": 1.12,
+          "view": "threeQuarter",
+          "action": "blessing",
+          "expression": "smiling",
+          "flipX": true
+        },
+        {
+          "characterId": "farmer",
+          "x": 230,
+          "y": 1415,
+          "scale": 1.08,
+          "view": "threeQuarter",
+          "action": "bowing",
+          "expression": "happy"
+        }
+      ],
+      "sfx": [
+        { "type": "temple_bell", "atSec": 0.3, "volume": 0.35 },
+        { "type": "sparkle", "atSec": 1.8, "volume": 0.42 }
+      ],
+      "transition": "crossfade"
+    }
+  ]
+}

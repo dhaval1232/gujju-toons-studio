@@ -119,11 +119,13 @@ export interface SceneSpec {
   durationSec: number;
   startSec?: number;
   environment: EnvironmentType;
+  environmentVariant?: "normal" | "drought" | "rain" | "lush";
   timeOfDay: TimeOfDay;
   weather: WeatherType;
   camera: CameraMove;
   emotion: CharacterExpression;
   narration: string;
+  speakerCharacterId?: string;
   characters: SceneCharacterPlacement[];
   props?: string[];
   sfx?: SfxCue[];

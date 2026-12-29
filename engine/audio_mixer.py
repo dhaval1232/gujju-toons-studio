@@ -139,6 +139,84 @@ def generate_sfx_clip(sfx_type: str, out_wav: Path) -> Path:
             r[i] = prev_r * 0.28 * env
         return _write_stereo_wav(out_wav, l, r)
 
+    if sfx_type == "thunder":
+        dur = 2.6
+        n = int(dur * SAMPLE_RATE)
+        l = [0.0] * n
+        r = [0.0] * n
+        prev_l = 0.0
+        prev_r = 0.0
+        for i in range(n):
+            t = i / SAMPLE_RATE
+            attack = min(1.0, t / 0.08)
+            decay = math.exp(-1.35 * t)
+            rumble_mod = 0.72 + 0.28 * math.sin(2 * math.pi * 3.8 * t)
+            env = attack * decay * rumble_mod
+            nl = rng.uniform(-1, 1)
+            nr = rng.uniform(-1, 1)
+            prev_l = prev_l + 0.035 * (nl - prev_l)
+            prev_r = prev_r + 0.035 * (nr - prev_r)
+            sub = 0.22 * math.sin(2 * math.pi * 52 * t)
+            l[i] = max(-1.0, min(1.0, (prev_l * 1.8 + sub) * env))
+            r[i] = max(-1.0, min(1.0, (prev_r * 1.8 + sub) * env))
+        return _write_stereo_wav(out_wav, l, r)
+
+    if sfx_type == "forest_birds":
+        dur = 3.2
+        n = int(dur * SAMPLE_RATE)
+        l = [0.0] * n
+        r = [0.0] * n
+        chirps = [(0.25, 2100, 2900, 0.14), (0.55, 2400, 3200, 0.12), (1.4, 1950, 2700, 0.16), (2.3, 2250, 3050, 0.13)]
+        for i in range(n):
+            t = i / SAMPLE_RATE
+            v = 0.0
+            for start, f0, f1, cdur in chirps:
+                dt = t - start
+                if 0 <= dt <= cdur:
+                    p = dt / cdur
+                    env = math.sin(math.pi * p)
+                    f = f0 + (f1 - f0) * math.sin(math.pi * p * 0.85)
+                    v += 0.2 * env * math.sin(2 * math.pi * f * dt)
+            l[i] = v * 0.9
+            r[i] = v * 1.0
+        return _write_stereo_wav(out_wav, l, r)
+
+    if sfx_type == "magic_hum":
+        dur = 2.8
+        n = int(dur * SAMPLE_RATE)
+        l = [0.0] * n
+        r = [0.0] * n
+        for i in range(n):
+            t = i / SAMPLE_RATE
+            env = math.sin(math.pi * min(1.0, t / dur)) ** 0.8
+            v = 0.22 * env * (
+                math.sin(2 * math.pi * 392.0 * t)
+                + 0.45 * math.sin(2 * math.pi * 587.33 * t)
+                + 0.25 * math.sin(2 * math.pi * 783.99 * t + math.sin(t * 4.5))
+            )
+            l[i] = v * (0.9 + 0.1 * math.sin(t * 2.0))
+            r[i] = v * (0.9 - 0.1 * math.sin(t * 2.0))
+        return _write_stereo_wav(out_wav, l, r)
+
+    if sfx_type == "village_cheer":
+        dur = 2.4
+        n = int(dur * SAMPLE_RATE)
+        l = [0.0] * n
+        r = [0.0] * n
+        notes = [523.25, 659.25, 783.99, 1046.5]
+        for i in range(n):
+            t = i / SAMPLE_RATE
+            v = 0.0
+            for idx, f in enumerate(notes):
+                dt = t - idx * 0.18
+                if dt > 0:
+                    v += 0.2 * math.exp(-2.4 * dt) * (
+                        math.sin(2 * math.pi * f * dt) + 0.3 * math.sin(2 * math.pi * f * 2 * dt)
+                    )
+            l[i] = v
+            r[i] = v * 0.95
+        return _write_stereo_wav(out_wav, l, r)
+
     # Subtle transition / birds / default chime
     dur = 0.8
     n = int(dur * SAMPLE_RATE)

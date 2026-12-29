@@ -1,0 +1,86 @@
+{
+  "id": "rahasyamay_zad_boltu",
+  "title": "રહસ્યમય ગામ અને બોલતું ઝાડ",
+  "topic": "ડર કરતાં સમજદારી વધારે શક્તિશાળી છે.",
+  "category": "mystery",
+  "mood": "suspense",
+  "aspectRatio": "9:16",
+  "width": 1080,
+  "height": 1920,
+  "fps": 30,
+  "targetDurationSec": 60,
+  "voice": {
+    "voiceId": "gu-IN-NiranjanNeural",
+    "rate": "+22%",
+    "style": "storyteller"
+  },
+  "branding": {
+    "brandName": "Gujju Toons",
+    "handle": "@GujjuToons",
+    "logoPath": "logo.png",
+    "showCornerLogo": true,
+    "cornerPosition": "top-right",
+    "includeOutro": true,
+    "outroNarration": "વાર્તા ગમી હોય તો લાઈક અને શેર કરો. આવી અવનવી વાર્તાઓ જોવા Gujju Toons ને ફોલો અને સબ્સ્ક્રાઇબ કરો!"
+  },
+  "subtitles": {
+    "backgroundColor": "#f6ecd4",
+    "borderColor": "#c9a86a",
+    "textColor": "#2c1810",
+    "highlightColor": "#c62828",
+    "fontSize": 38,
+    "bottomOffset": 240,
+    "maxLines": 2
+  },
+  "characters": {},
+  "scenes": [
+    {
+      "id": "scene_01_hook",
+      "title": "મધરાતે બોલતું ઝાડ",
+      "durationSec": 4.0,
+      "narration": "આ ગામમાં એક એવું ઝાડ હતું, જે દરરોજ મધરાતે બોલતું હતું!"
+    },
+    {
+      "id": "scene_02_villagers",
+      "title": "ડરેલા ગામલોકો",
+      "durationSec": 5.0,
+      "narration": "ગામના લોકો ડરના કારણે રાત્રે ઘરની બહાર નીકળતા નહોતા."
+    },
+    {
+      "id": "scene_03_rohan",
+      "title": "હિંમતવાન રોહન",
+      "durationSec": 6.0,
+      "narration": "એક દિવસ રોહન નામના હિંમતવાન છોકરાએ આ રહસ્ય જાણવાનું નક્કી કર્યું."
+    },
+    {
+      "id": "scene_04_approach",
+      "title": "ફાનસ લઈને ઝાડ પાસે",
+      "durationSec": 4.5,
+      "narration": "મધરાતે તે ફાનસ લઈને ઝાડ પાસે પહોંચ્યો."
+    },
+    {
+      "id": "scene_05_voice",
+      "title": "રહસ્યમય અવાજ",
+      "durationSec": 7.5,
+      "narration": "અચાનક અવાજ આવ્યો, મને બચાવો! મને બચાવો! રોહન ડરી ગયો, પરંતુ તેણે હિંમત રાખીને ઝાડની આસપાસ તપાસ કરી."
+    },
+    {
+      "id": "scene_06_rescue",
+      "title": "પોપટની બચાવ કામગીરી",
+      "durationSec": 9.0,
+      "narration": "ઝાડના થડમાં એક નાનું બખોલ હતું. અંદર એક પોપટ ફસાયેલો હતો, જે માણસની જેમ બોલી શકતો હતો! રોહને પોપટને બહાર કાઢ્યો."
+    },
+    {
+      "id": "scene_07_truth",
+      "title": "ગામલોકોને સત્યની જાણ",
+      "durationSec": 7.5,
+      "narration": "બીજા દિવસે તેણે ગામના લોકોને આખી વાત જણાવી. બધા આશ્ચર્યચકિત થઈ ગયા. જેને આખું ગામ ભૂત સમજતું હતું, તે માત્ર એક પોપટ હતો!"
+    },
+    {
+      "id": "scene_08_moral",
+      "title": "વાર્તાનો બોધ",
+      "durationSec": 4.0,
+      "narration": "એટલે જ ડરવાને બદલે સમજદારીથી સત્ય શોધવું જોઈએ."
+    }
+  ]
+}

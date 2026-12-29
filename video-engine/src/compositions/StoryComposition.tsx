@@ -83,6 +83,7 @@ export const SceneView: React.FC<SceneViewProps> = ({ scene, spec, sceneIndex })
       >
         <EnvironmentStage
           environment={scene.environment}
+          environmentVariant={scene.environmentVariant}
           timeOfDay={scene.timeOfDay}
           cameraOffsetX={camX}
           width={width}
@@ -97,11 +98,19 @@ export const SceneView: React.FC<SceneViewProps> = ({ scene, spec, sceneIndex })
           preserveAspectRatio="xMidYMid slice"
           style={{ position: "absolute", inset: 0 }}
         >
+          <ScenePropsLayer
+            propsList={(scene.props || []).filter((p) => p === "magic_well" || p === "green_crops" || p === "wish_vision")}
+            hasCharacters={scene.characters.length > 0}
+          />
+
           {scene.characters.map((placement, idx) => {
             const profile = spec.characters[placement.characterId];
             if (!profile) return null;
-            // Lead character (idx 0) lip-syncs with narration
-            const charMouth = idx === 0 ? mouthOpen : 0;
+            // Lip-sync speakerCharacterId if specified, else lead character (idx 0)
+            const isSpeaker = scene.speakerCharacterId
+              ? placement.characterId === scene.speakerCharacterId
+              : idx === 0;
+            const charMouth = isSpeaker ? mouthOpen : 0;
             // Subtle walking displacement across scene if walking
             const walkShift =
               placement.action === "walking"
@@ -125,7 +134,7 @@ export const SceneView: React.FC<SceneViewProps> = ({ scene, spec, sceneIndex })
           })}
 
           <ScenePropsLayer
-            propsList={scene.props}
+            propsList={(scene.props || []).filter((p) => p !== "magic_well" && p !== "green_crops" && p !== "wish_vision")}
             hasCharacters={scene.characters.length > 0}
           />
         </svg>

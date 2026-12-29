@@ -1,6 +1,11 @@
 import React from "react";
 import { Composition } from "remotion";
 import { StoryComposition, type StoryCompositionProps } from "./compositions/StoryComposition";
+import { ThumbnailComposition } from "./compositions/ThumbnailComposition";
+import { BravePilotComposition, type BravePilotProps } from "./compositions/BravePilotComposition";
+import { BravePilotThumbnail, type BravePilotThumbProps } from "./compositions/BravePilotThumbnail";
+import { TalkingTreeComposition, type TalkingTreeProps } from "./compositions/TalkingTreeComposition";
+import { TalkingTreeThumbnail, type TalkingTreeThumbProps } from "./compositions/TalkingTreeThumbnail";
 import type { StorySpec } from "./types/story";
 
 const DEFAULT_SPEC: StorySpec = {
@@ -67,37 +72,114 @@ const DEFAULT_SPEC: StorySpec = {
 
 export const RemotionRoot: React.FC = () => {
   return (
-    <Composition
-      id="StoryComposition"
-      component={StoryComposition as unknown as React.ComponentType<Record<string, unknown>>}
-      durationInFrames={150}
-      fps={30}
-      width={1080}
-      height={1920}
-      defaultProps={{ spec: DEFAULT_SPEC, onlySceneId: null } satisfies StoryCompositionProps}
-      calculateMetadata={({ props }) => {
-        const typed = props as unknown as StoryCompositionProps;
-        const spec = typed?.spec || DEFAULT_SPEC;
-        const fps = spec.fps || 30;
-        const onlySceneId = typed?.onlySceneId;
+    <>
+      <Composition
+        id="StoryComposition"
+        component={StoryComposition as unknown as React.ComponentType<Record<string, unknown>>}
+        durationInFrames={150}
+        fps={30}
+        width={1080}
+        height={1920}
+        defaultProps={{ spec: DEFAULT_SPEC, onlySceneId: null } satisfies StoryCompositionProps}
+        calculateMetadata={({ props }) => {
+          const typed = props as unknown as StoryCompositionProps;
+          const spec = typed?.spec || DEFAULT_SPEC;
+          const fps = spec.fps || 30;
+          const onlySceneId = typed?.onlySceneId;
 
-        let totalSec = 0;
-        if (onlySceneId) {
-          const found = spec.scenes.find((s) => s.id === onlySceneId);
-          totalSec = found ? found.durationSec : 5;
-        } else {
-          totalSec = spec.scenes.reduce((acc, s) => acc + s.durationSec, 0);
-          if (spec.branding.includeOutro) {
-            totalSec += spec.branding.outroDurationSec ?? 9.5;
+          let totalSec = 0;
+          if (onlySceneId) {
+            const found = spec.scenes.find((s) => s.id === onlySceneId);
+            totalSec = found ? found.durationSec : 5;
+          } else {
+            totalSec = spec.scenes.reduce((acc, s) => acc + s.durationSec, 0);
+            if (spec.branding.includeOutro) {
+              totalSec += spec.branding.outroDurationSec ?? 9.5;
+            }
           }
-        }
-        return {
-          durationInFrames: Math.max(30, Math.round(totalSec * fps)),
-          fps,
-          width: spec.width || 1080,
-          height: spec.height || 1920,
-        };
-      }}
-    />
+          return {
+            durationInFrames: Math.max(30, Math.round(totalSec * fps)),
+            fps,
+            width: spec.width || 1080,
+            height: spec.height || 1920,
+          };
+        }}
+      />
+      <Composition
+        id="ThumbnailComposition"
+        component={ThumbnailComposition as unknown as React.ComponentType<Record<string, unknown>>}
+        durationInFrames={1}
+        fps={30}
+        width={1080}
+        height={1920}
+        defaultProps={{ titleText: "જાદુઈ કૂવો!" }}
+      />
+      <Composition
+        id="BravePilotComposition"
+        component={BravePilotComposition as unknown as React.ComponentType<Record<string, unknown>>}
+        durationInFrames={1500}
+        fps={30}
+        width={1080}
+        height={1920}
+        defaultProps={{ spec: DEFAULT_SPEC } satisfies BravePilotProps}
+        calculateMetadata={({ props }) => {
+          const typed = props as unknown as BravePilotProps;
+          const spec = typed?.spec || DEFAULT_SPEC;
+          const fps = spec.fps || 30;
+          let totalSec = spec.scenes.reduce((acc, s) => acc + s.durationSec, 0);
+          if (spec.branding.includeOutro) {
+            totalSec += spec.branding.outroDurationSec ?? 9.0;
+          }
+          return {
+            durationInFrames: Math.max(30, Math.round(totalSec * fps)),
+            fps,
+            width: spec.width || 1080,
+            height: spec.height || 1920,
+          };
+        }}
+      />
+      <Composition
+        id="BravePilotThumbnail"
+        component={BravePilotThumbnail as unknown as React.ComponentType<Record<string, unknown>>}
+        durationInFrames={1}
+        fps={30}
+        width={1080}
+        height={1920}
+        defaultProps={{ variant: "youtube" } satisfies BravePilotThumbProps}
+      />
+      <Composition
+        id="TalkingTreeComposition"
+        component={TalkingTreeComposition as unknown as React.ComponentType<Record<string, unknown>>}
+        durationInFrames={1500}
+        fps={30}
+        width={1080}
+        height={1920}
+        defaultProps={{ spec: DEFAULT_SPEC } satisfies TalkingTreeProps}
+        calculateMetadata={({ props }) => {
+          const typed = props as unknown as TalkingTreeProps;
+          const spec = typed?.spec || DEFAULT_SPEC;
+          const fps = spec.fps || 30;
+          let totalSec = spec.scenes.reduce((acc, s) => acc + s.durationSec, 0);
+          if (spec.branding.includeOutro) {
+            totalSec += spec.branding.outroDurationSec ?? 8.5;
+          }
+          return {
+            durationInFrames: Math.max(30, Math.round(totalSec * fps)),
+            fps,
+            width: spec.width || 1080,
+            height: spec.height || 1920,
+          };
+        }}
+      />
+      <Composition
+        id="TalkingTreeThumbnail"
+        component={TalkingTreeThumbnail as unknown as React.ComponentType<Record<string, unknown>>}
+        durationInFrames={1}
+        fps={30}
+        width={1080}
+        height={1920}
+        defaultProps={{ variant: "youtube" } satisfies TalkingTreeThumbProps}
+      />
+    </>
   );
 };

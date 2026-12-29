@@ -230,6 +230,221 @@ export const ScenePropsLayer: React.FC<ScenePropsLayerProps> = ({
           );
         }
 
+        if (prop === "magic_well") {
+          const wellX = hasCharacters ? 540 : 540;
+          const wellY = 1235;
+          const glowPulse = 0.65 + 0.35 * Math.sin(t * 3.8);
+          return (
+            <g key={`${prop}-${idx}`} transform={`translate(${wellX}, ${wellY})`}>
+              <defs>
+                <radialGradient id="magicWellAura" cx="50%" cy="40%" r="60%">
+                  <stop offset="0%" stopColor="#fff59d" stopOpacity="0.9" />
+                  <stop offset="35%" stopColor="#ffd54f" stopOpacity="0.55" />
+                  <stop offset="70%" stopColor="#4dd0e1" stopOpacity="0.22" />
+                  <stop offset="100%" stopColor="#4dd0e1" stopOpacity="0" />
+                </radialGradient>
+                <linearGradient id="magicBeam" x1="0" y1="1" x2="0" y2="0">
+                  <stop offset="0%" stopColor="#80deea" stopOpacity="0.65" />
+                  <stop offset="45%" stopColor="#ffe082" stopOpacity="0.42" />
+                  <stop offset="100%" stopColor="#fff9c4" stopOpacity="0" />
+                </linearGradient>
+              </defs>
+
+              {/* Soft Ground Shadow */}
+              <ellipse cx="0" cy="118" rx="185" ry="34" fill="rgba(18, 8, 2, 0.42)" />
+
+              {/* Rising Magical Light Beam */}
+              <polygon
+                points="-118,-15 118,-15 215,-560 -215,-560"
+                fill="url(#magicBeam)"
+                opacity={0.78 * glowPulse}
+              />
+
+              {/* Radial Golden-Cyan Magical Aura */}
+              <circle cx="0" cy="-70" r={230 + 18 * Math.sin(t * 2.6)} fill="url(#magicWellAura)" opacity={0.72 * glowPulse} />
+
+              {/* Wooden Roof Posts */}
+              <rect x="-126" y="-238" width="22" height="238" rx="5" fill="#5d4037" stroke={OUTLINE} strokeWidth="3.5" />
+              <rect x="104" y="-238" width="22" height="238" rx="5" fill="#5d4037" stroke={OUTLINE} strokeWidth="3.5" />
+              {/* Wooden Crossbeam + Pulley + Rope */}
+              <rect x="-148" y="-244" width="296" height="22" rx="6" fill="#4e342e" stroke={OUTLINE} strokeWidth="3.5" />
+              <polygon points="-172,-232 172,-232 0,-326" fill="#8d4e2a" stroke={OUTLINE} strokeWidth="4" />
+              <line x1="-130" y1="-255" x2="130" y2="-255" stroke="#c68642" strokeWidth="4" strokeDasharray="10 8" />
+              <circle cx="0" cy="-214" r="16" fill="#d4ac0d" stroke={OUTLINE} strokeWidth="3" />
+              <line x1="0" y1="-198" x2="0" y2="-75" stroke="#d7ccc8" strokeWidth="4" />
+              {/* Brass Bucket hovering subtly */}
+              <g transform={`translate(0, ${-72 + bob * 0.9})`}>
+                <polygon points="-24,0 24,0 18,36 -18,36" fill="#f4d03f" stroke={OUTLINE} strokeWidth="3" />
+                <path d="M -22 0 Q 0 -22 22 0" fill="none" stroke={OUTLINE} strokeWidth="3" />
+              </g>
+
+              {/* Stone Well Masonry Cylinder */}
+              <path
+                d="M -146 0 L -146 108 Q 0 144 146 108 L 146 0 Z"
+                fill="#8d7b68"
+                stroke={OUTLINE}
+                strokeWidth="4"
+              />
+              {/* Brick Courses */}
+              <path d="M -146 36 Q 0 64 146 36" fill="none" stroke="#5d4c3e" strokeWidth="3.5" />
+              <path d="M -146 72 Q 0 100 146 72" fill="none" stroke="#5d4c3e" strokeWidth="3.5" />
+              <line x1="-70" y1="8" x2="-70" y2="46" stroke="#5d4c3e" strokeWidth="3" />
+              <line x1="65" y1="10" x2="65" y2="48" stroke="#5d4c3e" strokeWidth="3" />
+              <line x1="0" y1="50" x2="0" y2="88" stroke="#5d4c3e" strokeWidth="3" />
+
+              {/* Golden Glowing Rim & Magical Water Surface */}
+              <ellipse cx="0" cy="0" rx="154" ry="38" fill="#b7950b" stroke={OUTLINE} strokeWidth="4" />
+              <ellipse cx="0" cy="0" rx="126" ry="26" fill="#00acc1" stroke="#fff59d" strokeWidth="3.5" />
+              <ellipse
+                cx="0"
+                cy="0"
+                rx={86 + 14 * Math.sin(t * 4.2)}
+                ry={16 + 4 * Math.sin(t * 4.2)}
+                fill="#80deea"
+                opacity={0.75 * glowPulse}
+              />
+              <ellipse cx="0" cy="0" rx="44" ry="9" fill="#fff9c4" opacity={0.9 * glowPulse} />
+
+              {/* Floating Magical Sparkle Stars */}
+              {[
+                [-95, -95],
+                [105, -135],
+                [-55, -195],
+                [72, -62],
+                [0, -145],
+              ].map(([sx, sy], si) => {
+                const sc = 0.65 + 0.45 * Math.sin(t * 5.2 + si * 1.3);
+                return (
+                  <g
+                    key={si}
+                    transform={`translate(${sx}, ${sy + Math.sin(t * 2.2 + si) * 14}) scale(${sc})`}
+                    opacity={0.85}
+                  >
+                    <path
+                      d="M 0 -16 L 4 -4 L 16 0 L 4 4 L 0 16 L -4 4 L -16 0 L -4 -4 Z"
+                      fill="#fff59d"
+                      stroke="#f57f17"
+                      strokeWidth="1.5"
+                    />
+                  </g>
+                );
+              })}
+            </g>
+          );
+        }
+
+        if (prop === "empty_pots") {
+          return (
+            <g key={`${prop}-${idx}`} transform="translate(540, 1345)">
+              {/* Standing empty matla */}
+              <g transform="translate(-85, 0)">
+                <ellipse cx="0" cy="36" rx="46" ry="12" fill="rgba(22,10,4,0.32)" />
+                <ellipse cx="0" cy="0" rx="40" ry="34" fill="#c86d44" stroke={OUTLINE} strokeWidth="3.5" />
+                <ellipse cx="0" cy="-28" rx="22" ry="8" fill="#5d3218" stroke={OUTLINE} strokeWidth="3" />
+                <path d="M -14 -8 L 0 10 L 12 2" fill="none" stroke="#3e2723" strokeWidth="2.5" />
+              </g>
+              {/* Tipped over empty matla */}
+              <g transform="translate(65, 16) rotate(72)">
+                <ellipse cx="0" cy="0" rx="36" ry="30" fill="#b35c35" stroke={OUTLINE} strokeWidth="3.5" />
+                <ellipse cx="0" cy="-25" rx="19" ry="7" fill="#3e2723" stroke={OUTLINE} strokeWidth="3" />
+              </g>
+            </g>
+          );
+        }
+
+        if (prop === "wish_vision") {
+          const floatY = Math.sin(t * 2.4) * 10;
+          return (
+            <g key={`${prop}-${idx}`} transform={`translate(540, ${475 + floatY})`}>
+              {/* Thought bubble trail */}
+              <circle cx="-115" cy="195" r="14" fill="#fff8e1" stroke="#d4ac0d" strokeWidth="3.5" opacity="0.92" />
+              <circle cx="-75" cy="155" r="22" fill="#fff8e1" stroke="#d4ac0d" strokeWidth="3.5" opacity="0.94" />
+              {/* Main Dream Cloud */}
+              <g>
+                <ellipse cx="0" cy="0" rx="265" ry="140" fill="rgba(255, 248, 225, 0.96)" stroke="#d4ac0d" strokeWidth="5" />
+                <ellipse cx="-145" cy="-25" rx="100" ry="72" fill="#fff8e1" />
+                <ellipse cx="145" cy="-25" rx="100" ry="72" fill="#fff8e1" />
+                <ellipse cx="0" cy="-58" rx="125" ry="70" fill="#fff8e1" />
+              </g>
+
+              {/* Luxurious Golden Palace (center) */}
+              <g transform="translate(0, 12)">
+                <rect x="-86" y="-48" width="172" height="92" fill="#f7dc6f" stroke={OUTLINE} strokeWidth="3" />
+                <polygon points="-102,-48 102,-48 0,-118" fill="#d4ac0d" stroke={OUTLINE} strokeWidth="3" />
+                <path d="M -28 44 L -28 -8 Q 0 -32 28 -8 L 28 44 Z" fill="#922b21" stroke={OUTLINE} strokeWidth="2.8" />
+                <rect x="-66" y="-20" width="22" height="28" rx="4" fill="#fef9e7" stroke={OUTLINE} strokeWidth="2.2" />
+                <rect x="44" y="-20" width="22" height="28" rx="4" fill="#fef9e7" stroke={OUTLINE} strokeWidth="2.2" />
+                {/* Side Domes */}
+                <path d="M -86 -48 Q -64 -92 -42 -48 Z" fill="#f39c12" stroke={OUTLINE} strokeWidth="2.6" />
+                <path d="M 42 -48 Q 64 -92 86 -48 Z" fill="#f39c12" stroke={OUTLINE} strokeWidth="2.6" />
+              </g>
+
+              {/* Stack of Gold Coins (left) */}
+              <g transform="translate(-155, 22)">
+                {[0, 14, 28, 42].map((dy, ci) => (
+                  <ellipse key={ci} cx="0" cy={20 - dy} rx="34" ry="12" fill="#ffd54f" stroke={OUTLINE} strokeWidth="2.5" />
+                ))}
+                <circle cx="38" cy="18" r="14" fill="#ffe082" stroke={OUTLINE} strokeWidth="2.4" />
+                <circle cx="-36" cy="24" r="13" fill="#ffd54f" stroke={OUTLINE} strokeWidth="2.4" />
+              </g>
+
+              {/* Money Bundles (right) */}
+              <g transform="translate(155, 24)">
+                <rect x="-42" y="-10" width="84" height="36" rx="6" fill="#2e7d32" stroke={OUTLINE} strokeWidth="2.8" />
+                <rect x="-10" y="-10" width="20" height="36" fill="#ffd54f" stroke={OUTLINE} strokeWidth="2" />
+                <rect x="-32" y="-36" width="84" height="34" rx="6" fill="#388e3c" stroke={OUTLINE} strokeWidth="2.8" transform="rotate(-12)" />
+                <rect x="0" y="-36" width="20" height="34" fill="#ffe082" stroke={OUTLINE} strokeWidth="2" transform="rotate(-12)" />
+              </g>
+
+              {/* Sparkles inside cloud */}
+              <path
+                d="M -110 -78 L -104 -64 L -90 -58 L -104 -52 L -110 -38 L -116 -52 L -130 -58 L -116 -64 Z"
+                fill="#ffb300"
+                opacity={shimmer}
+              />
+              <path
+                d="M 118 -72 L 124 -60 L 136 -54 L 124 -48 L 118 -36 L 112 -48 L 100 -54 L 112 -60 Z"
+                fill="#ffb300"
+                opacity={shimmer}
+              />
+            </g>
+          );
+        }
+
+        if (prop === "green_crops") {
+          const sway = Math.sin(t * 2.8) * 9;
+          return (
+            <g key={`${prop}-${idx}`}>
+              {[120, 210, 300, 390, 480, 570, 660, 750, 840, 930].map((cx, i) => (
+                <g key={cx} transform={`translate(${cx}, ${1350 + (i % 2) * 28})`}>
+                  <path
+                    d={`M 0 0 Q ${sway} -55 ${sway * 1.4} -112`}
+                    fill="none"
+                    stroke={i % 2 === 0 ? "#2e7d32" : "#43a047"}
+                    strokeWidth="9"
+                    strokeLinecap="round"
+                  />
+                  <path
+                    d={`M 0 -22 Q ${-22 + sway * 0.5} -52 ${-26 + sway * 0.7} -78`}
+                    fill="none"
+                    stroke="#66bb6a"
+                    strokeWidth="6"
+                    strokeLinecap="round"
+                  />
+                  <path
+                    d={`M 0 -34 Q ${24 + sway * 0.5} -60 ${26 + sway * 0.8} -86`}
+                    fill="none"
+                    stroke="#81c784"
+                    strokeWidth="6"
+                    strokeLinecap="round"
+                  />
+                  <ellipse cx={sway * 1.4} cy="-114" rx="9" ry="18" fill="#cddc39" stroke="#33691e" strokeWidth="2" />
+                </g>
+              ))}
+            </g>
+          );
+        }
+
         return null;
       })}
     </g>

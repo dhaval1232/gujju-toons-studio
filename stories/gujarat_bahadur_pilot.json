@@ -1,0 +1,74 @@
+{
+  "id": "gujarat_bahadur_pilot",
+  "title": "ગુજરાતનો બહાદુર પાઇલટ",
+  "topic": "બહાદુરી, માનવતા અને ફરજ",
+  "category": "real_life",
+  "mood": "inspirational",
+  "aspectRatio": "9:16",
+  "width": 1080,
+  "height": 1920,
+  "fps": 30,
+  "targetDurationSec": 60,
+  "voice": {
+    "voiceId": "gu-IN-NiranjanNeural",
+    "rate": "+22%",
+    "style": "storyteller"
+  },
+  "branding": {
+    "brandName": "Gujju Toons",
+    "handle": "@GujjuToons",
+    "logoPath": "logo.png",
+    "showCornerLogo": true,
+    "cornerPosition": "top-right",
+    "includeOutro": true,
+    "outroNarration": "આ બહાદુર ગુજરાતીને સલામ કરવા લાઈક અને શેર કરો. આવી સાચી વાર્તાઓ જોવા Gujju Toons ને ફોલો અને સબ્સ્ક્રાઇબ કરો!"
+  },
+  "subtitles": {
+    "backgroundColor": "#f6ecd4",
+    "borderColor": "#c9a86a",
+    "textColor": "#2c1810",
+    "highlightColor": "#c62828",
+    "fontSize": 38,
+    "bottomOffset": 240,
+    "maxLines": 2
+  },
+  "characters": {},
+  "scenes": [
+    {
+      "id": "scene_01_hook",
+      "title": "172 મુસાફરોના જીવ બચાવ્યા!",
+      "durationSec": 4.0,
+      "narration": "પોતે ગંભીર રીતે ઘાયલ હોવા છતાં આ ગુજરાતી પાઇલટે 172 મુસાફરોના જીવ બચાવ્યા!"
+    },
+    {
+      "id": "scene_02_intro",
+      "title": "દુબઈથી તેલ અવીવ ફ્લાઇટ",
+      "durationSec": 8.0,
+      "narration": "આ કોઈ ફિલ્મની વાર્તા નથી, પરંતુ એક સાચી ઘટના છે. 30 સપ્ટેમ્બર 2026ના રોજ કેપ્ટન સ્મિત મચ્છર દુબઈથી તેલ અવીવ જતી ફ્લાઇટ ઉડાવી રહ્યા હતા."
+    },
+    {
+      "id": "scene_03_emergency",
+      "title": "વિમાનમાં ગંભીર સંકટ",
+      "durationSec": 9.0,
+      "narration": "મુસાફરી દરમિયાન વિમાનમાં ગંભીર સંકટ સર્જાયું અને કેપ્ટન સ્મિત ગંભીર રીતે ઘાયલ થયા."
+    },
+    {
+      "id": "scene_04_bravery",
+      "title": "અદ્ભુત બહાદુરી",
+      "durationSec": 9.0,
+      "narration": "પરંતુ તેમણે હિંમત ન હારી. પોતાની બહાદુરી અને સમજદારીથી તેમણે 172 મુસાફરોની સુરક્ષા સુનિશ્ચિત કરી."
+    },
+    {
+      "id": "scene_05_award",
+      "title": "વિશિષ્ટ ગુજરાત ગરિમા સન્માન",
+      "durationSec": 10.0,
+      "narration": "તેમની આ બહાદુરી બદલ 27 ડિસેમ્બરે ગુજરાત સરકારે તેમને વિશિષ્ટ ગુજરાત ગરિમા સન્માન અને 25 લાખ રૂપિયાનું ઇનામ આપ્યું."
+    },
+    {
+      "id": "scene_06_tribute",
+      "title": "ગુજરાતનો સાચો હીરો!",
+      "durationSec": 4.0,
+      "narration": "આવા બહાદુર ગુજરાતીને દિલથી સલામ!"
+    }
+  ]
+}

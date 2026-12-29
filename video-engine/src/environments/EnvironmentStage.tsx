@@ -4,6 +4,7 @@ import type { EnvironmentType, TimeOfDay } from "../types/story";
 
 interface EnvironmentStageProps {
   environment: EnvironmentType;
+  environmentVariant?: "normal" | "drought" | "rain" | "lush";
   timeOfDay: TimeOfDay;
   cameraOffsetX?: number;
   width: number;
@@ -20,6 +21,7 @@ const SKY_PALETTES: Record<TimeOfDay, { top: string; mid: string; bot: string; s
 
 export const EnvironmentStage: React.FC<EnvironmentStageProps> = ({
   environment,
+  environmentVariant = "normal",
   timeOfDay,
   cameraOffsetX = 0,
   width,
@@ -29,15 +31,28 @@ export const EnvironmentStage: React.FC<EnvironmentStageProps> = ({
   const { fps } = useVideoConfig();
   const t = frame / fps;
 
-  const sky = SKY_PALETTES[timeOfDay] || SKY_PALETTES.dawn;
+  const isDrought = environmentVariant === "drought";
+  const isRain = environmentVariant === "rain";
+  const isLush = environmentVariant === "lush" || isRain;
+
+  const baseSky = SKY_PALETTES[timeOfDay] || SKY_PALETTES.dawn;
+  const sky = isDrought
+    ? { top: "#c75b12", mid: "#e89238", bot: "#f8d48c", sun: "#fff3b0" }
+    : isRain
+      ? { top: "#1c2833", mid: "#2e4053", bot: "#566573", sun: "#dce6f1" }
+      : baseSky;
   const cloudDrift1 = ((t * 14) % 1300) - 180;
   const cloudDrift2 = ((t * 9 + 450) % 1300) - 180;
   const bellSwing = Math.sin(t * 2.8) * 6;
   const flagWave = Math.sin(t * 5.2) * 8;
   const diyaFlicker = 0.85 + 0.15 * Math.sin(t * 12);
-  const treeSway = Math.sin(t * 1.4) * 2.2;
+  const treeSway = Math.sin(t * (isRain ? 3.2 : 1.4)) * (isRain ? 4.2 : 2.2);
 
   const isNight = timeOfDay === "night";
+  const lightningFlash =
+    isRain && ((Math.floor(frame) % 68 >= 0 && Math.floor(frame) % 68 <= 2) || Math.floor(frame) % 115 === 0)
+      ? 0.34
+      : 0;
 
   return (
     <svg
@@ -63,12 +78,12 @@ export const EnvironmentStage: React.FC<EnvironmentStageProps> = ({
           <stop offset="100%" stopColor="#fff8d6" stopOpacity="0" />
         </linearGradient>
         <linearGradient id="groundWarm" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor={isNight ? "#1b2824" : "#b88b58"} />
-          <stop offset="100%" stopColor={isNight ? "#0d1412" : "#6c4829"} />
+          <stop offset="0%" stopColor={isNight ? "#1b2824" : isDrought ? "#c88d4b" : "#b88b58"} />
+          <stop offset="100%" stopColor={isNight ? "#0d1412" : isDrought ? "#8a5320" : "#6c4829"} />
         </linearGradient>
         <linearGradient id="groundLush" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor={isNight ? "#1e3a28" : "#6f9f49"} />
-          <stop offset="100%" stopColor={isNight ? "#102016" : "#3a5e22"} />
+          <stop offset="0%" stopColor={isNight ? "#1e3a28" : isDrought ? "#b58b4e" : isLush ? "#4e9a2e" : "#6f9f49"} />
+          <stop offset="100%" stopColor={isNight ? "#102016" : isDrought ? "#7b5122" : isLush ? "#255e16" : "#3a5e22"} />
         </linearGradient>
         <radialGradient id="vignette" cx="50%" cy="50%" r="65%">
           <stop offset="55%" stopColor="rgba(0,0,0,0)" />
@@ -97,14 +112,16 @@ export const EnvironmentStage: React.FC<EnvironmentStageProps> = ({
         </g>
       )}
 
-      {/* Sun / Moon + Glow */}
-      <g transform={`translate(${760 + cameraOffsetX * 0.15}, 320)`}>
-        <circle cx="0" cy="0" r="190" fill="url(#sunGlow)" />
-        <circle cx="0" cy="0" r="56" fill={sky.sun} opacity="0.92" />
-      </g>
+      {/* Sun / Moon + Glow (hidden during heavy rain) */}
+      {!isRain && (
+        <g transform={`translate(${760 + cameraOffsetX * 0.15}, 320)`}>
+          <circle cx="0" cy="0" r={isDrought ? 250 : 190} fill="url(#sunGlow)" />
+          <circle cx="0" cy="0" r={isDrought ? 74 : 56} fill={sky.sun} opacity="0.92" />
+        </g>
+      )}
 
       {/* Drifting Clouds */}
-      {!isNight && (
+      {!isNight && !isRain && (
         <g opacity="0.55" fill="#fff7e6">
           <g transform={`translate(${cloudDrift1}, 250)`}>
             <ellipse cx="0" cy="0" rx="110" ry="34" />
@@ -116,6 +133,30 @@ export const EnvironmentStage: React.FC<EnvironmentStageProps> = ({
             <ellipse cx="-60" cy="14" rx="75" ry="26" />
             <ellipse cx="65" cy="10" rx="75" ry="26" />
           </g>
+        </g>
+      )}
+
+      {/* Heavy Dark Storm Clouds + Lightning Bolt for Rain Scene */}
+      {isRain && (
+        <g>
+          <g fill="#23303d" opacity="0.94" transform={`translate(${(t * 16) % 240 - 120}, 0)`}>
+            <ellipse cx="180" cy="180" rx="220" ry="95" />
+            <ellipse cx="460" cy="150" rx="260" ry="110" />
+            <ellipse cx="780" cy="190" rx="250" ry="100" />
+            <ellipse cx="1020" cy="160" rx="200" ry="90" />
+          </g>
+          <g fill="#34495e" opacity="0.88" transform={`translate(${-(t * 10) % 180 + 90}, 30)`}>
+            <ellipse cx="260" cy="270" rx="200" ry="70" />
+            <ellipse cx="640" cy="255" rx="230" ry="78" />
+            <ellipse cx="940" cy="290" rx="190" ry="66" />
+          </g>
+          {lightningFlash > 0 && (
+            <path
+              d="M 560 220 L 515 390 L 575 395 L 520 590 L 635 360 L 575 352 L 620 220 Z"
+              fill="#fffde7"
+              opacity="0.92"
+            />
+          )}
         </g>
       )}
 
@@ -206,9 +247,9 @@ export const EnvironmentStage: React.FC<EnvironmentStageProps> = ({
                 stroke="#2c1810"
                 strokeWidth="3.5"
               />
-              <ellipse cx="-55" cy="-275" rx="105" ry="68" fill={isNight ? "#1b3b24" : "#4d8232"} stroke="#2c1810" strokeWidth="3.5" />
-              <ellipse cx="62" cy="-265" rx="98" ry="62" fill={isNight ? "#1e4229" : "#629b41"} stroke="#2c1810" strokeWidth="3.5" />
-              <ellipse cx="4" cy="-330" rx="112" ry="72" fill={isNight ? "#224a2e" : "#76ad44"} stroke="#2c1810" strokeWidth="3.5" />
+              <ellipse cx="-55" cy="-275" rx="105" ry="68" fill={isNight ? "#1b3b24" : isDrought ? "#9d7f46" : isLush ? "#3a8f28" : "#4d8232"} stroke="#2c1810" strokeWidth="3.5" />
+              <ellipse cx="62" cy="-265" rx="98" ry="62" fill={isNight ? "#1e4229" : isDrought ? "#8f6f3b" : isLush ? "#4ca832" : "#629b41"} stroke="#2c1810" strokeWidth="3.5" />
+              <ellipse cx="4" cy="-330" rx="112" ry="72" fill={isNight ? "#224a2e" : isDrought ? "#b09052" : isLush ? "#5dc03d" : "#76ad44"} stroke="#2c1810" strokeWidth="3.5" />
             </g>
 
             {/* Left Mud Hut with Detailed Thatched Roof & Earthen Pots */}
@@ -314,32 +355,43 @@ export const EnvironmentStage: React.FC<EnvironmentStageProps> = ({
         y="1120"
         width="1080"
         height="800"
-        fill={environment === "farm" || environment === "forest" || environment === "night_jungle" ? "url(#groundLush)" : "url(#groundWarm)"}
+        fill={isLush || environment === "farm" || environment === "forest" || environment === "night_jungle" ? "url(#groundLush)" : "url(#groundWarm)"}
       />
 
       {/* Cracked earth / courtyard tiles texture */}
-      {environment !== "river" && (
-        <g stroke="rgba(42, 22, 10, 0.25)" strokeWidth="3" fill="none">
+      {environment !== "river" && !isLush && (
+        <g stroke={isDrought ? "rgba(58, 28, 8, 0.58)" : "rgba(42, 22, 10, 0.25)"} strokeWidth={isDrought ? 4.5 : 3} fill="none">
           <path d="M 80 1240 L 220 1320 L 390 1270 L 540 1360 L 760 1280 L 960 1340" />
           <path d="M 140 1480 L 320 1420 L 510 1510 L 720 1440 L 910 1520" />
           <path d="M 220 1320 L 180 1460 M 540 1360 L 510 1510 M 760 1280 L 720 1440" />
+          {isDrought && (
+            <>
+              <path d="M 60 1380 L 190 1410 L 270 1530" />
+              <path d="M 390 1270 L 450 1400 L 610 1390 L 690 1520" />
+              <path d="M 810 1190 L 770 1330 L 890 1430" />
+            </>
+          )}
         </g>
       )}
 
       {/* LAYER 4.5: FOREGROUND FRAMING BUSHES */}
-      <g fill={isNight ? "#122618" : "#447326"} stroke="#1e120a" strokeWidth="3">
+      <g fill={isNight ? "#122618" : isDrought ? "#8a6d3b" : "#447326"} stroke="#1e120a" strokeWidth="3">
         <ellipse cx="45" cy="1440" rx="85" ry="42" />
         <ellipse cx="120" cy="1455" rx="60" ry="30" />
         <ellipse cx="1035" cy="1440" rx="85" ry="42" />
         <ellipse cx="960" cy="1455" rx="60" ry="30" />
       </g>
 
-      {/* LAYER 5: VOLUMETRIC SUNBEAMS & VIGNETTE */}
-      {!isNight && (
+      {/* LAYER 5: VOLUMETRIC SUNBEAMS, LIGHTNING FLASH & VIGNETTE */}
+      {!isNight && !isRain && (
         <g opacity="0.48">
           <polygon points="760,320 1080,1450 480,1450" fill="url(#sunBeam)" />
           <polygon points="760,320 560,1450 180,1450" fill="url(#sunBeam)" />
         </g>
+      )}
+
+      {lightningFlash > 0 && (
+        <rect x="0" y="0" width="1080" height="1920" fill="#e8f4ff" opacity={lightningFlash} />
       )}
 
       <rect x="0" y="0" width="1080" height="1920" fill="url(#vignette)" />

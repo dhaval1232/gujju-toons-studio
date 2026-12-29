@@ -425,6 +425,16 @@ export const CharacterRig: React.FC<CharacterRigProps> = ({
                   />
                 )}
 
+                {/* Flowing Elder Beard (for Sadhu / Rishi) */}
+                {profile.hasBeard && (
+                  <path
+                    d="M -34 22 Q -38 66 0 88 Q 38 66 34 22 Q 18 32 0 32 Q -18 32 -34 22 Z"
+                    fill={profile.hairColor}
+                    stroke={OUTLINE}
+                    strokeWidth="3"
+                  />
+                )}
+
                 {/* Mouth (Lip-Synced + Expression) */}
                 {mouthOpen > 0.14 ? (
                   <ellipse
