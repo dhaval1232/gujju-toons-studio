@@ -127,7 +127,7 @@ async function fetchYouTubeData() {
 
     if (uploadsPlaylistId) {
       const plRes = await fetch(
-        `https://www.googleapis.com/youtube/v3/playlistItems?part=contentDetails&playlistId=${encodeURIComponent(uploadsPlaylistId)}&maxResults=10&key=${encodeURIComponent(apiKey)}`,
+        `https://www.googleapis.com/youtube/v3/playlistItems?part=contentDetails&playlistId=${encodeURIComponent(uploadsPlaylistId)}&maxResults=50&key=${encodeURIComponent(apiKey)}`,
         { cache: "no-store" }
       );
       const plJson = await plRes.json();
@@ -231,7 +231,7 @@ async function fetchInstagramData() {
     }
 
     const mediaRes = await fetch(
-      `https://graph.facebook.com/v21.0/${encodeURIComponent(igUserId)}/media?fields=id,caption,like_count,comments_count,timestamp,permalink,media_type,thumbnail_url&limit=10&access_token=${encodeURIComponent(token)}`,
+      `https://graph.facebook.com/v21.0/${encodeURIComponent(igUserId)}/media?fields=id,caption,like_count,comments_count,timestamp,permalink,media_type,thumbnail_url&limit=50&access_token=${encodeURIComponent(token)}`,
       { next: { revalidate: 300 } }
     );
     const mediaJson = await mediaRes.json();
@@ -355,7 +355,7 @@ async function fetchFacebookData() {
     }
 
     const vidRes = await fetch(
-      `https://graph.facebook.com/v21.0/${encodeURIComponent(pageId)}/videos?fields=id,title,description,created_time,permalink_url,picture,likes.summary(true),comments.summary(true)&limit=10&access_token=${encodeURIComponent(token)}`,
+      `https://graph.facebook.com/v21.0/${encodeURIComponent(pageId)}/videos?fields=id,title,description,created_time,permalink_url,picture,likes.summary(true),comments.summary(true)&limit=50&access_token=${encodeURIComponent(token)}`,
       { next: { revalidate: 300 } }
     );
     const vidJson = await vidRes.json();

@@ -139,6 +139,10 @@ export default function DashboardPage() {
         fetch("/api/workflows", { cache: "no-store" }),
         fetch("/api/studio/cloud-queue", { cache: "no-store" }),
       ]);
+      if (aRes.status === 401) {
+        window.location.href = "/login";
+        return;
+      }
       setData(await aRes.json());
       const wf = await wRes.json();
       setWfConfigured(Boolean(wf.configured));
@@ -217,10 +221,10 @@ export default function DashboardPage() {
 
   const activeChartList =
     perfTab === "youtube"
-      ? ytVideos.slice(0, 8)
+      ? ytVideos
       : perfTab === "instagram"
-      ? igReels.slice(0, 8)
-      : fbVideos.slice(0, 8);
+      ? igReels
+      : fbVideos;
   const maxChartMetric = Math.max(
     1,
     ...activeChartList.map((v) => (v.views > 0 ? v.views : v.likes + v.comments))
