@@ -203,7 +203,7 @@ def _raise_with_body(resp: requests.Response, label: str) -> None:
 
 
 def _resolve_fb_page_token(base_url: str, page_id: str, token: str) -> str:
-    """If a User Access Token was stored instead of a Page Access Token, try exchanging it via /me/accounts."""
+    """If a User Access Token was stored instead of a Page Access Token, try exchanging it via /me/accounts or /{page_id}?fields=access_token."""
     try:
         r = requests.get(
             f"{base_url}/me/accounts",
@@ -215,6 +215,17 @@ def _resolve_fb_page_token(base_url: str, page_id: str, token: str) -> str:
                 if str(p.get("id")) == str(page_id) and p.get("access_token"):
                     print("[Facebook] Resolved Page Access Token via /me/accounts.")
                     return str(p["access_token"])
+    except Exception:
+        pass
+    try:
+        r2 = requests.get(
+            f"{base_url}/{page_id}",
+            params={"fields": "access_token", "access_token": token},
+            timeout=20,
+        )
+        if r2.ok and r2.json().get("access_token"):
+            print("[Facebook] Resolved Page Access Token via /{page_id}?fields=access_token.")
+            return str(r2.json()["access_token"])
     except Exception:
         pass
     return token
