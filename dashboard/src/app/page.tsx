@@ -8,6 +8,10 @@ interface VideoItem {
   views: number;
   likes: number;
   comments: number;
+  reach?: number;
+  saves?: number;
+  shares?: number;
+  thumbnail?: string;
   publishedAt: string;
   url?: string;
 }
@@ -58,6 +62,7 @@ interface AnalyticsData {
     username: string;
     followers: number;
     mediaCount: number;
+    totalViews?: number;
     recentReels: VideoItem[];
   };
   facebook?: {
@@ -66,10 +71,13 @@ interface AnalyticsData {
     pageName: string;
     followers: number;
     videoCount: number;
+    totalViews?: number;
     recentVideos: VideoItem[];
   };
   stories: StoryItem[];
 }
+
+type PlatformTab = "youtube" | "instagram" | "facebook";
 
 function StatusBadge({ mode, label }: { mode: "live" | "demo" | "error"; label: string }) {
   const styles =
@@ -92,7 +100,7 @@ export default function DashboardPage() {
   const [runs, setRuns] = useState<WorkflowRun[]>([]);
   const [wfConfigured, setWfConfigured] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [triggerMsg, setTriggerMsg] = useState<string | null>(null);
+  const [perfTab, setPerfTab] = useState<PlatformTab>("instagram");
   const [activeVideo, setActiveVideo] = useState<VideoItem | null>(null);
   const [previewMp4, setPreviewMp4] = useState<ScheduledQueueItem | null>(null);
   const [queueItems, setQueueItems] = useState<ScheduledQueueItem[]>([]);
@@ -149,7 +157,7 @@ export default function DashboardPage() {
 
   const publishScheduledNow = async (item: ScheduledQueueItem) => {
     setQueueBusy(item.videoName);
-    setQueueMsg(`🚀 "${item.title}" YouTube Shorts પર upload થઈ રહ્યું છે...`);
+    setQueueMsg(`Publishing "${item.title}" to YouTube Shorts, Instagram Reels & Facebook Page...`);
     try {
       const res = await fetch("/api/studio/cloud-publish", {
         method: "POST",
@@ -158,10 +166,10 @@ export default function DashboardPage() {
       });
       const json = await res.json();
       if (!json.ok) throw new Error(json.error || "Publish failed");
-      setQueueMsg(`✅ "${item.title}" નો YouTube Upload શરૂ થઈ ગયો છે (~1 min માં Live થશે).`);
+      setQueueMsg(`Publish workflow started for "${item.title}". It will go live in ~1 minute.`);
       setTimeout(load, 2500);
     } catch (e: unknown) {
-      setQueueMsg(`⚠️ ${e instanceof Error ? e.message : String(e)}`);
+      setQueueMsg(`Error: ${e instanceof Error ? e.message : String(e)}`);
     } finally {
       setQueueBusy(null);
     }
@@ -179,9 +187,9 @@ export default function DashboardPage() {
       const json = await res.json();
       if (!json.ok) throw new Error(json.error || "Remove failed");
       setQueueItems((prev) => prev.filter((x) => x.videoName !== item.videoName));
-      setQueueMsg(`🗑 "${item.title}" Schedule માંથી દૂર કર્યું છે.`);
+      setQueueMsg(`Removed "${item.title}" from the scheduled queue.`);
     } catch (e: unknown) {
-      setQueueMsg(`⚠️ ${e instanceof Error ? e.message : String(e)}`);
+      setQueueMsg(`Error: ${e instanceof Error ? e.message : String(e)}`);
     } finally {
       setQueueBusy(null);
     }
@@ -191,37 +199,39 @@ export default function DashboardPage() {
     load();
   }, []);
 
-  const triggerCloudPublish = async (storyFile: string, target: "youtube" | "instagram" | "both" = "youtube") => {
-    setTriggerMsg(`Starting Cloud Render & Publish for ${storyFile}...`);
-    try {
-      const res = await fetch("/api/trigger-publish", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ story: `stories/${storyFile}`, target }),
-      });
-      const json = await res.json();
-      if (res.ok) {
-        setTriggerMsg(`✅ Cloud workflow started for ${storyFile}! Refresh in ~30s to see live run.`);
-        setTimeout(load, 2500);
-      } else {
-        setTriggerMsg(`⚠️ ${json.error || "Trigger failed"}`);
-      }
-    } catch {
-      setTriggerMsg("⚠️ Network error while triggering GitHub Actions.");
-    }
-  };
+  const ytVideos = data?.youtube.recentVideos || [];
+  const igReels = data?.instagram.recentReels || [];
+  const fbVideos = data?.facebook?.recentVideos || [];
 
-  const ytLikesTotal = (data?.youtube.recentVideos || []).reduce((s, v) => s + v.likes, 0);
   const ytViewsTotal = data?.youtube.totalViews || 0;
-  const engRate = ytViewsTotal > 0 ? ((ytLikesTotal / ytViewsTotal) * 100).toFixed(1) : "0.0";
-  const chartVideos = (data?.youtube.recentVideos || []).slice(0, 6).reverse();
-  const maxChartViews = Math.max(10, ...chartVideos.map((v) => v.views));
+  const igViewsTotal = data?.instagram.totalViews ?? igReels.reduce((s, v) => s + v.views, 0);
+  const fbViewsTotal = data?.facebook?.totalViews ?? fbVideos.reduce((s, v) => s + v.views, 0);
+  const combinedViews = ytViewsTotal + igViewsTotal + fbViewsTotal;
+
+  const totalInteractions = [...ytVideos, ...igReels, ...fbVideos].reduce(
+    (sum, v) => sum + v.likes + v.comments + (v.saves || 0) + (v.shares || 0),
+    0
+  );
+  const totalAudience =
+    (data?.youtube.subscribers || 0) + (data?.instagram.followers || 0) + (data?.facebook?.followers || 0);
+
+  const activeChartList =
+    perfTab === "youtube"
+      ? ytVideos.slice(0, 8)
+      : perfTab === "instagram"
+      ? igReels.slice(0, 8)
+      : fbVideos.slice(0, 8);
+  const maxChartMetric = Math.max(
+    1,
+    ...activeChartList.map((v) => (v.views > 0 ? v.views : v.likes + v.comments))
+  );
+
   const scheduledVideos = queueItems.filter((item) => item.status === "approved");
   const publishedQueueCount = queueItems.filter((item) => item.status === "published").length;
 
   return (
     <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
-      {/* Pro Studio Header */}
+      {/* Studio Header */}
       <header className="mb-8 flex flex-col justify-between gap-4 rounded-3xl border border-white/10 bg-gradient-to-br from-[#141126] via-[#1c1338] to-[#2e1233] p-6 shadow-2xl backdrop-blur-xl sm:flex-row sm:items-center">
         <div className="flex items-center gap-4">
           <img
@@ -230,16 +240,16 @@ export default function DashboardPage() {
             className="h-14 w-14 rounded-2xl bg-black/40 p-1 shadow-lg ring-2 ring-amber-400/50"
           />
           <div>
-            <div className="flex items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2.5">
               <h1 className="text-xl font-extrabold tracking-tight text-white sm:text-2xl">
-                Gujju Toons <span className="text-amber-400">Pro Studio</span>
+                Gujju Toons <span className="text-amber-400">Creator Studio</span>
               </h1>
-              <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-300 ring-1 ring-emerald-500/30">
-                Live
+              <span className="rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-bold text-emerald-300 ring-1 ring-emerald-500/40">
+                Multi-Platform Live
               </span>
             </div>
-            <p className="mt-0.5 text-xs text-slate-300/80 sm:text-sm">
-              @GujjuToons • Creator Analytics &amp; Auto-Schedule
+            <p className="mt-0.5 text-xs text-purple-200/75 sm:text-sm">
+              Cross-Platform Analytics &amp; Auto-Publish • YouTube Shorts • Instagram Reels • Facebook Page
             </p>
           </div>
         </div>
@@ -257,71 +267,181 @@ export default function DashboardPage() {
             disabled={loading}
             className="rounded-xl border border-white/15 bg-white/5 px-3.5 py-1.5 text-xs font-semibold text-slate-200 transition hover:bg-white/10 disabled:opacity-50"
           >
-            {loading ? "Syncing..." : "↻ Sync"}
+            {loading ? "Syncing..." : "Sync All"}
           </button>
         </div>
       </header>
 
-      {/* KPI Row */}
+      {/* Executive KPI Row */}
       <section className="mb-8 grid grid-cols-2 gap-4 lg:grid-cols-6">
         <div className="rounded-2xl border border-white/10 bg-white/5 p-5">
-          <p className="text-xs font-medium text-purple-200/70">YouTube Subscribers</p>
-          <p className="mt-2 text-3xl font-extrabold text-white">
-            {data ? data.youtube.subscribers.toLocaleString() : "—"}
+          <p className="text-xs font-medium text-purple-200/70">Total Views (All)</p>
+          <p className="mt-2 text-3xl font-extrabold text-amber-300">
+            {data ? combinedViews.toLocaleString() : "—"}
           </p>
-          <p className="mt-1 text-xs text-rose-300/80">{data?.youtube.videoCount ?? 0} Public Shorts</p>
+          <p className="mt-1 text-xs text-slate-300/80">{totalAudience.toLocaleString()} Total Audience</p>
         </div>
-        <div className="rounded-2xl border border-white/10 bg-white/5 p-5">
-          <p className="text-xs font-medium text-purple-200/70">YouTube Views</p>
+
+        <div className="rounded-2xl border border-rose-500/20 bg-rose-500/5 p-5">
+          <p className="text-xs font-medium text-rose-200/80">YouTube Shorts</p>
           <p className="mt-2 text-3xl font-extrabold text-white">
-            {data ? data.youtube.totalViews.toLocaleString() : "—"}
+            {data ? ytViewsTotal.toLocaleString() : "—"}
           </p>
-          <p className="mt-1 text-xs text-amber-300/80">Live Channel + Shorts</p>
+          <p className="mt-1 text-xs text-rose-300/80">
+            {data ? `${data.youtube.subscribers.toLocaleString()} Subs • ${data.youtube.videoCount} Videos` : "—"}
+          </p>
         </div>
-        <div className="rounded-2xl border border-white/10 bg-white/5 p-5">
-          <p className="text-xs font-medium text-purple-200/70">Engagement Rate</p>
-          <p className="mt-2 text-3xl font-extrabold text-emerald-300">{engRate}%</p>
-          <p className="mt-1 text-xs text-emerald-200/70">{ytLikesTotal} Total Likes</p>
-        </div>
-        <div className="rounded-2xl border border-white/10 bg-white/5 p-5">
-          <p className="text-xs font-medium text-purple-200/70">Instagram Followers</p>
+
+        <div className="rounded-2xl border border-pink-500/20 bg-pink-500/5 p-5">
+          <p className="text-xs font-medium text-pink-200/80">Instagram Reels</p>
           <p className="mt-2 text-3xl font-extrabold text-white">
-            {data ? data.instagram.followers.toLocaleString() : "—"}
+            {data ? igViewsTotal.toLocaleString() : "—"}
           </p>
-          <p className="mt-1 text-xs text-pink-300/80">{data?.instagram.mediaCount ?? 0} Reels</p>
+          <p className="mt-1 text-xs text-pink-300/80">
+            {data ? `${data.instagram.followers.toLocaleString()} Followers • ${data.instagram.mediaCount} Reels` : "—"}
+          </p>
         </div>
-        <div className="rounded-2xl border border-white/10 bg-white/5 p-5">
-          <p className="text-xs font-medium text-purple-200/70">Facebook Followers</p>
+
+        <div className="rounded-2xl border border-sky-500/20 bg-sky-500/5 p-5">
+          <p className="text-xs font-medium text-sky-200/80">Facebook Page</p>
           <p className="mt-2 text-3xl font-extrabold text-white">
-            {data?.facebook ? data.facebook.followers.toLocaleString() : "—"}
+            {data?.facebook ? fbViewsTotal.toLocaleString() : "—"}
           </p>
-          <p className="mt-1 text-xs text-sky-300/80">{data?.facebook?.pageName ?? "Gujju Toons"}</p>
+          <p className="mt-1 text-xs text-sky-300/80">
+            {data?.facebook ? `${data.facebook.followers.toLocaleString()} Followers • ${data.facebook.videoCount} Reels` : "—"}
+          </p>
         </div>
-        <div className="col-span-2 rounded-2xl border border-amber-400/25 bg-gradient-to-br from-amber-500/15 to-orange-500/5 p-5 lg:col-span-1">
+
+        <div className="rounded-2xl border border-emerald-500/20 bg-emerald-500/5 p-5">
+          <p className="text-xs font-medium text-emerald-200/80">Total Engagement</p>
+          <p className="mt-2 text-3xl font-extrabold text-emerald-300">
+            {data ? totalInteractions.toLocaleString() : "—"}
+          </p>
+          <p className="mt-1 text-xs text-emerald-200/70">Likes • Comments • Saves • Shares</p>
+        </div>
+
+        <div className="rounded-2xl border border-amber-400/25 bg-gradient-to-br from-amber-500/15 to-orange-500/5 p-5">
           <p className="text-xs font-medium text-amber-200/80">Daily Schedule (IST)</p>
           <p className="mt-2 text-lg font-bold text-amber-300">7:30 AM • 6:30 PM</p>
           <p className="mt-1 text-xs text-amber-100/70">
-            {scheduledVideos.length} Scheduled • {publishedQueueCount} Published
+            {scheduledVideos.length} Queued • {publishedQueueCount} Published
           </p>
         </div>
       </section>
 
-      {/* 📅 Scheduled Videos Queue (Local Render -> Auto-Publish) */}
+      {/* Per-Video Performance Breakdown (Switchable Platform Tabs) */}
+      <section className="mb-8 rounded-3xl border border-white/10 bg-[#12101f]/90 p-6 shadow-xl">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-base font-bold text-white sm:text-lg">
+              Video Performance Breakdown
+            </h2>
+            <p className="text-xs text-slate-400">
+              Exact views, reach, likes, and comments per video across each platform
+            </p>
+          </div>
+          <div className="flex rounded-xl border border-white/10 bg-black/40 p-1 text-xs font-semibold">
+            {(
+              [
+                { id: "youtube", label: `YouTube (${ytVideos.length})` },
+                { id: "instagram", label: `Instagram (${igReels.length})` },
+                { id: "facebook", label: `Facebook (${fbVideos.length})` },
+              ] as const
+            ).map((t) => (
+              <button
+                key={t.id}
+                onClick={() => setPerfTab(t.id)}
+                className={`rounded-lg px-3 py-1.5 transition ${
+                  perfTab === t.id
+                    ? "bg-amber-400 text-black shadow"
+                    : "text-slate-300 hover:text-white"
+                }`}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {activeChartList.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-white/15 bg-black/25 p-6 text-center text-xs text-slate-400">
+            No video metrics available for this platform yet.
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {activeChartList.map((v) => {
+              const primaryVal = v.views > 0 ? v.views : v.likes + v.comments;
+              const pct = Math.max(8, Math.round((primaryVal / maxChartMetric) * 100));
+              const eng = v.views > 0 ? (((v.likes + v.comments) / v.views) * 100).toFixed(1) : "0.0";
+              return (
+                <div
+                  key={v.id}
+                  onClick={() => {
+                    if (perfTab === "youtube" && !v.id.startsWith("demo-")) setActiveVideo(v);
+                    else if (v.url) window.open(v.url, "_blank", "noreferrer");
+                  }}
+                  className="group cursor-pointer rounded-2xl border border-white/10 bg-black/35 p-4 transition hover:border-amber-400/40"
+                >
+                  <div className="mb-2 flex items-baseline justify-between">
+                    <div>
+                      <span className="text-xl font-extrabold text-amber-300">
+                        {v.views.toLocaleString()}
+                      </span>
+                      <span className="ml-1 text-[11px] text-slate-400">views</span>
+                    </div>
+                    <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
+                      {eng}% ER
+                    </span>
+                  </div>
+                  <div className="mb-2.5 h-2 w-full overflow-hidden rounded-full bg-white/10">
+                    <div
+                      style={{ width: `${pct}%` }}
+                      className={`h-full rounded-full transition-all ${
+                        perfTab === "youtube"
+                          ? "bg-gradient-to-r from-rose-500 to-amber-400"
+                          : perfTab === "instagram"
+                          ? "bg-gradient-to-r from-pink-500 to-purple-400"
+                          : "bg-gradient-to-r from-sky-500 to-indigo-400"
+                      }`}
+                    />
+                  </div>
+                  <p className="truncate text-xs font-semibold text-white group-hover:text-amber-200">
+                    {v.title}
+                  </p>
+                  <div className="mt-2 flex flex-wrap gap-2.5 text-[11px] text-slate-300">
+                    <span>❤️ {v.likes.toLocaleString()}</span>
+                    <span>💬 {v.comments.toLocaleString()}</span>
+                    {typeof v.reach === "number" && v.reach > 0 && (
+                      <span>📣 {v.reach.toLocaleString()} reach</span>
+                    )}
+                    {typeof v.saves === "number" && v.saves > 0 && (
+                      <span>🔖 {v.saves}</span>
+                    )}
+                  </div>
+                  <p className="mt-1 text-[10px] text-slate-500">{v.publishedAt}</p>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      {/* Scheduled Videos Queue */}
       <section className="mb-8 rounded-3xl border border-amber-400/30 bg-gradient-to-br from-[#19132e] via-[#141024] to-[#1d1228] p-6 shadow-xl">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-base font-bold text-white sm:text-lg">
-              📅 Scheduled Videos Queue ({scheduledVideos.length})
+              Scheduled Videos Queue ({scheduledVideos.length})
             </h2>
             <p className="text-xs text-amber-100/75">
-              અહીં દેખાતા બધા વિડિઓ Daily Schedule (7:30 AM &amp; 6:30 PM IST) પર આપમેળે YouTube Shorts પર Publish થશે.
+              Approved videos auto-publish daily at 7:30 AM &amp; 6:30 PM IST to YouTube Shorts, Instagram Reels &amp; Facebook Page.
             </p>
           </div>
           <button
             onClick={load}
             className="rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-white/10"
           >
-            🔄 Refresh Queue
+            Refresh Queue
           </button>
         </div>
 
@@ -333,7 +453,7 @@ export default function DashboardPage() {
 
         {scheduledVideos.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-white/15 bg-black/25 p-5 text-center text-xs text-slate-300/80">
-            હમણાં કોઈ વિડિઓ Schedule માં નથી. Local Mac પરથી નવો 2D વિડિઓ બનાવીને Schedule કરો એટલે અહીં Preview &amp; Auto-Publish માટે આવી જશે.
+            No videos currently in the scheduled queue. Render and schedule a new video from your local Mac to preview and auto-publish it here.
           </div>
         ) : (
           <div className="space-y-3">
@@ -348,7 +468,7 @@ export default function DashboardPage() {
                       #{idx + 1} Scheduled
                     </span>
                     <span className="rounded-full border border-emerald-400/30 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">
-                      🕒 {item.scheduledFor || "Next 7:30 AM / 6:30 PM IST"}
+                      {item.scheduledFor || "Next 7:30 AM / 6:30 PM IST"}
                     </span>
                   </div>
                   <p className="mt-1.5 truncate text-sm font-bold text-white">{item.title}</p>
@@ -364,7 +484,7 @@ export default function DashboardPage() {
                       onClick={() => setPreviewMp4(item)}
                       className="rounded-xl bg-white/10 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-white/20"
                     >
-                      ▶ Watch
+                      Watch
                     </button>
                   )}
                   <button
@@ -372,14 +492,14 @@ export default function DashboardPage() {
                     onClick={() => publishScheduledNow(item)}
                     className="rounded-xl bg-amber-400 px-3 py-1.5 text-xs font-bold text-black transition hover:bg-amber-300 disabled:opacity-50"
                   >
-                    🚀 Publish Now
+                    Publish Now
                   </button>
                   <button
                     disabled={queueBusy === item.videoName}
                     onClick={() => removeScheduled(item)}
                     className="rounded-xl border border-rose-500/30 bg-rose-500/15 px-3 py-1.5 text-xs font-semibold text-rose-200 transition hover:bg-rose-500/25 disabled:opacity-50"
                   >
-                    🗑 Remove
+                    Remove
                   </button>
                 </div>
               </div>
@@ -388,73 +508,218 @@ export default function DashboardPage() {
         )}
       </section>
 
-      {/* Pro Performance Bar Chart */}
-      {chartVideos.length > 0 && (
-        <section className="mb-8 rounded-3xl border border-white/10 bg-[#12101f]/90 p-6 shadow-xl">
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 className="text-base font-bold text-white sm:text-lg">
-                Shorts Performance Overview (Views)
-              </h2>
-              <p className="text-xs text-slate-400">
-                Real-time views across your latest {chartVideos.length} YouTube Shorts
-              </p>
-            </div>
+      {/* 3-Platform Video Galleries */}
+      <section className="mb-8 grid gap-6 lg:grid-cols-3">
+        {/* YouTube Shorts Gallery */}
+        <div className="rounded-2xl border border-white/10 bg-white/5 p-5">
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="text-base font-bold text-white">YouTube Shorts</h2>
+            <span className="text-xs text-rose-300">
+              {data?.youtube.mode === "demo" ? "Sample" : data?.youtube.mode === "error" ? "Error" : "Live"}
+            </span>
           </div>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-            {chartVideos.map((v) => {
-              const pct = Math.max(8, Math.round((v.views / maxChartViews) * 100));
+          {data?.youtube.error && (
+            <p className="mb-3 rounded-lg border border-rose-500/40 bg-rose-500/10 p-3 text-xs text-rose-200">
+              {data.youtube.error}
+            </p>
+          )}
+          <div className="space-y-2.5">
+            {ytVideos.slice(0, 6).map((v) => {
+              const isReal = !v.id.startsWith("demo-");
               return (
-                <button
+                <div
                   key={v.id}
-                  onClick={() => !v.id.startsWith("demo-") && setActiveVideo(v)}
-                  className="group flex flex-col justify-end rounded-2xl border border-white/10 bg-black/30 p-3 text-left transition hover:border-amber-400/40"
+                  className="flex items-center gap-3 rounded-xl border border-white/10 bg-black/30 p-3 transition hover:border-rose-400/40"
                 >
-                  <div className="mb-2 flex items-baseline justify-between">
-                    <span className="text-lg font-extrabold text-amber-300">
-                      {v.views.toLocaleString()}
-                    </span>
-                    <span className="text-[11px] text-rose-300">❤️ {v.likes}</span>
-                  </div>
-                  <div className="h-20 w-full flex items-end rounded-lg bg-white/5 p-1">
-                    <div
-                      style={{ height: `${pct}%` }}
-                      className="w-full rounded-md bg-gradient-to-t from-amber-500 to-rose-400 transition-all group-hover:brightness-110"
+                  {isReal ? (
+                    <img
+                      src={`https://i.ytimg.com/vi/${v.id}/mqdefault.jpg`}
+                      alt={v.title}
+                      className="h-16 w-12 shrink-0 rounded-lg object-cover ring-1 ring-white/15"
                     />
+                  ) : (
+                    <div className="flex h-16 w-12 shrink-0 items-center justify-center rounded-lg bg-purple-900/50 text-xs font-bold">
+                      YT
+                    </div>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-xs font-semibold text-amber-100">{v.title}</p>
+                    <div className="mt-1 flex flex-wrap gap-2.5 text-[11px] text-purple-200/80">
+                      <span>👁 {v.views.toLocaleString()}</span>
+                      <span>❤️ {v.likes.toLocaleString()}</span>
+                      <span>💬 {v.comments.toLocaleString()}</span>
+                    </div>
+                    <p className="mt-0.5 text-[10px] text-slate-500">{v.publishedAt}</p>
                   </div>
-                  <p className="mt-2 truncate text-[11px] font-medium text-slate-300">
-                    {v.title}
-                  </p>
-                </button>
+                  {isReal && (
+                    <button
+                      onClick={() => setActiveVideo(v)}
+                      className="shrink-0 rounded-lg bg-rose-600 px-2.5 py-1.5 text-[11px] font-bold text-white transition hover:bg-rose-500"
+                    >
+                      Watch
+                    </button>
+                  )}
+                </div>
               );
             })}
           </div>
-        </section>
-      )}
+        </div>
 
-      {/* Simple 4-Step Guide + Competitor Channel Analyzer */}
+        {/* Instagram Reels Gallery */}
+        <div className="rounded-2xl border border-white/10 bg-white/5 p-5">
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="text-base font-bold text-white">
+              Instagram Reels (@{data?.instagram.username || "gujju.toons"})
+            </h2>
+            <span className="text-xs text-pink-300">
+              {data?.instagram.mode === "demo" ? "Sample" : data?.instagram.mode === "error" ? "Error" : "Live"}
+            </span>
+          </div>
+          {data?.instagram.error && (
+            <p className="mb-3 rounded-lg border border-rose-500/40 bg-rose-500/10 p-3 text-xs text-rose-200">
+              {data.instagram.error}
+            </p>
+          )}
+          <div className="space-y-2.5">
+            {igReels.length === 0 ? (
+              <p className="text-xs text-slate-400">No Instagram Reels found yet.</p>
+            ) : (
+              igReels.slice(0, 6).map((v) => (
+                <div
+                  key={v.id}
+                  className="flex items-center gap-3 rounded-xl border border-white/10 bg-black/30 p-3 transition hover:border-pink-400/40"
+                >
+                  {v.thumbnail ? (
+                    <img
+                      src={v.thumbnail}
+                      alt={v.title}
+                      className="h-16 w-12 shrink-0 rounded-lg object-cover ring-1 ring-white/15"
+                    />
+                  ) : (
+                    <div className="flex h-16 w-12 shrink-0 items-center justify-center rounded-lg bg-pink-950/60 text-xs font-bold text-pink-300">
+                      IG
+                    </div>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-xs font-semibold text-pink-100">{v.title}</p>
+                    <div className="mt-1 flex flex-wrap gap-2.5 text-[11px] text-purple-200/80">
+                      <span>👁 {v.views.toLocaleString()}</span>
+                      <span>❤️ {v.likes.toLocaleString()}</span>
+                      <span>💬 {v.comments.toLocaleString()}</span>
+                    </div>
+                    <p className="mt-0.5 text-[10px] text-slate-500">
+                      {v.publishedAt}
+                      {typeof v.reach === "number" && v.reach > 0 ? ` • ${v.reach.toLocaleString()} reach` : ""}
+                    </p>
+                  </div>
+                  {v.url && (
+                    <a
+                      href={v.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="shrink-0 rounded-lg bg-pink-600 px-2.5 py-1.5 text-[11px] font-bold text-white transition hover:bg-pink-500"
+                    >
+                      Open
+                    </a>
+                  )}
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+
+        {/* Facebook Page Videos/Reels Gallery */}
+        <div className="rounded-2xl border border-white/10 bg-white/5 p-5">
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="text-base font-bold text-white">
+              Facebook Page ({data?.facebook?.pageName || "Gujju Toons"})
+            </h2>
+            <span className="text-xs text-sky-300">
+              {data?.facebook?.mode === "live" ? "Live" : data?.facebook?.mode === "error" ? "Error" : "Ready"}
+            </span>
+          </div>
+          {data?.facebook?.error && (
+            <p className="mb-3 rounded-lg border border-rose-500/40 bg-rose-500/10 p-3 text-xs text-rose-200">
+              {data.facebook.error}
+            </p>
+          )}
+          <div className="space-y-2.5">
+            {fbVideos.length === 0 ? (
+              <p className="text-xs text-slate-400">No Facebook Page Reels or Videos found yet.</p>
+            ) : (
+              fbVideos.slice(0, 6).map((v) => (
+                <div
+                  key={v.id}
+                  className="flex items-center gap-3 rounded-xl border border-white/10 bg-black/30 p-3 transition hover:border-sky-400/40"
+                >
+                  {v.thumbnail ? (
+                    <img
+                      src={v.thumbnail}
+                      alt={v.title}
+                      className="h-16 w-12 shrink-0 rounded-lg object-cover ring-1 ring-white/15"
+                    />
+                  ) : (
+                    <div className="flex h-16 w-12 shrink-0 items-center justify-center rounded-lg bg-sky-950/60 text-xs font-bold text-sky-300">
+                      FB
+                    </div>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-xs font-semibold text-sky-100">{v.title}</p>
+                    <div className="mt-1 flex flex-wrap gap-2.5 text-[11px] text-purple-200/80">
+                      <span>👁 {v.views.toLocaleString()}</span>
+                      <span>❤️ {v.likes.toLocaleString()}</span>
+                      <span>💬 {v.comments.toLocaleString()}</span>
+                    </div>
+                    <p className="mt-0.5 text-[10px] text-slate-500">{v.publishedAt}</p>
+                  </div>
+                  {v.url && (
+                    <a
+                      href={v.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="shrink-0 rounded-lg bg-sky-600 px-2.5 py-1.5 text-[11px] font-bold text-white transition hover:bg-sky-500"
+                    >
+                      Open
+                    </a>
+                  )}
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* Workflow Guide + Competitor Channel Analyzer */}
       <section className="mb-8 grid gap-6 lg:grid-cols-2">
         <div className="rounded-2xl border border-white/10 bg-white/5 p-6">
           <h2 className="mb-3 text-base font-bold text-amber-200">
-            📌 કેવી રીતે વાપરવું (Simple 4-Step Flow)
+            Studio Workflow (4-Step Automation)
           </h2>
           <ol className="space-y-2 text-xs text-slate-300">
-            <li><span className="font-bold text-white">1. 🎬 Local Mac Studio:</span> Mac પર Remotion + Python વડે 1080×1920 2D કાર્ટૂન વીડિયો બને છે.</li>
-            <li><span className="font-bold text-white">2. 📅 Auto-Schedule:</span> <code>schedule_local_video.py</code> વડે વીડિયો અહીં <b>Scheduled Queue</b> માં ઉમેરાય છે.</li>
-            <li><span className="font-bold text-white">3. ▶ Watch &amp; Check:</span> ઉપર Queue માં વીડિયો ચલાવીને જોઈ લો અથવા જરૂર હોય તો <b>Remove</b> કરો.</li>
-            <li><span className="font-bold text-white">4. 🚀 Auto-Publish:</span> Scheduled વીડિયો <b>7:30 AM / 6:30 PM IST</b> પર આપમેળે YouTube Shorts પર upload થશે.</li>
+            <li>
+              <span className="font-bold text-white">1. Local Mac Studio:</span> Render 1080x1920 2D animated stories with Remotion &amp; Python.
+            </li>
+            <li>
+              <span className="font-bold text-white">2. Auto-Schedule:</span> Queue rendered MP4s using <code>schedule_local_video.py</code>.
+            </li>
+            <li>
+              <span className="font-bold text-white">3. Preview &amp; Review:</span> Watch queued videos directly in the dashboard or remove if needed.
+            </li>
+            <li>
+              <span className="font-bold text-white">4. Multi-Platform Publish:</span> Scheduled videos auto-publish at <b>7:30 AM &amp; 6:30 PM IST</b> to YouTube, Instagram &amp; Facebook.
+            </li>
           </ol>
         </div>
 
-        <div className="rounded-2xl border border-white/10 bg-white/5 p-6 space-y-3">
+        <div className="space-y-3 rounded-2xl border border-white/10 bg-white/5 p-6">
           <h2 className="text-base font-bold text-amber-200">
-            🔍 Competitor Channel Analyzer (YouTube)
+            Competitor Channel Analyzer (YouTube)
           </h2>
           <div className="flex gap-2">
             <input
               value={compHandle}
               onChange={(e) => setCompHandle(e.target.value)}
-              placeholder="@ChannelHandle અથવા Channel URL નાખો..."
+              placeholder="Enter @ChannelHandle or YouTube Channel URL..."
               className="flex-1 rounded-xl border border-white/15 bg-black/30 px-3 py-2 text-xs text-white"
             />
             <button
@@ -470,16 +735,16 @@ export default function DashboardPage() {
             <div className="space-y-2 pt-1 text-xs">
               <div className="flex flex-wrap gap-3 rounded-xl bg-black/30 p-3 text-amber-200">
                 <span className="font-bold">{compData.channel.title}</span>
-                <span>👥 {compData.channel.subscribers.toLocaleString()}</span>
-                <span>👁 {compData.channel.totalViews.toLocaleString()}</span>
-                <span>🎬 {compData.channel.videoCount} videos</span>
+                <span>{compData.channel.subscribers.toLocaleString()} subs</span>
+                <span>{compData.channel.totalViews.toLocaleString()} views</span>
+                <span>{compData.channel.videoCount} videos</span>
               </div>
               <div className="max-h-40 space-y-1.5 overflow-y-auto">
                 {compData.videos.slice(0, 5).map((cv) => (
                   <div key={cv.id} className="rounded-lg bg-black/25 p-2">
                     <p className="truncate font-semibold text-white">{cv.title}</p>
                     <p className="text-[11px] text-slate-400">
-                      👁 {cv.views.toLocaleString()} • ❤️ {cv.likes.toLocaleString()} • {cv.publishedAt}
+                      {cv.views.toLocaleString()} views • {cv.likes.toLocaleString()} likes • {cv.publishedAt}
                     </p>
                     {cv.tags.length > 0 && (
                       <p className="truncate text-[10px] text-emerald-300/80">
@@ -494,158 +759,15 @@ export default function DashboardPage() {
         </div>
       </section>
 
-      {/* Video Gallery (Watch Directly Inside Dashboard!) */}
-      <section className="mb-8 grid gap-6 lg:grid-cols-2">
-        {/* YouTube Shorts Gallery */}
-        <div className="rounded-2xl border border-white/10 bg-white/5 p-6">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-lg font-bold text-white">YouTube Shorts (Click to Watch)</h2>
-            <span className="text-xs text-purple-200/60">
-              {data?.youtube.mode === "demo" ? "Sample Preview" : data?.youtube.mode === "error" ? "Error" : "Live"}
-            </span>
-          </div>
-          {data?.youtube.error && (
-            <p className="mb-3 rounded-lg border border-rose-500/40 bg-rose-500/10 p-3 text-xs text-rose-200">
-              {data.youtube.error}
-            </p>
-          )}
-          <div className="space-y-3">
-            {(data?.youtube.recentVideos || []).map((v) => {
-              const isReal = !v.id.startsWith("demo-");
-              return (
-                <div
-                  key={v.id}
-                  className="flex items-center gap-4 rounded-xl border border-white/10 bg-black/30 p-3 transition hover:border-amber-400/40"
-                >
-                  {isReal ? (
-                    <img
-                      src={`https://i.ytimg.com/vi/${v.id}/mqdefault.jpg`}
-                      alt={v.title}
-                      className="h-20 w-14 shrink-0 rounded-lg object-cover ring-1 ring-white/15"
-                    />
-                  ) : (
-                    <div className="flex h-20 w-14 shrink-0 items-center justify-center rounded-lg bg-purple-900/50 text-xl">
-                      🎬
-                    </div>
-                  )}
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-semibold text-amber-100">{v.title}</p>
-                    <div className="mt-1.5 flex flex-wrap gap-3 text-xs text-purple-200/80">
-                      <span>👁 {v.views.toLocaleString()}</span>
-                      <span>❤️ {v.likes.toLocaleString()}</span>
-                      <span>💬 {v.comments.toLocaleString()}</span>
-                      <span className="text-purple-300/50">{v.publishedAt}</span>
-                    </div>
-                  </div>
-                  {isReal && (
-                    <button
-                      onClick={() => setActiveVideo(v)}
-                      className="shrink-0 rounded-xl bg-rose-600 px-3.5 py-2 text-xs font-bold text-white shadow transition hover:bg-rose-500"
-                    >
-                      ▶ Watch
-                    </button>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Instagram Reels Gallery */}
-        <div className="rounded-2xl border border-white/10 bg-white/5 p-6">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-lg font-bold text-white">Instagram Reels (@GujjuToons)</h2>
-            <span className="text-xs text-purple-200/60">
-              {data?.instagram.mode === "demo" ? "Sample Preview" : "Live"}
-            </span>
-          </div>
-          <div className="space-y-3">
-            {(data?.instagram.recentReels || []).map((v) => (
-              <div
-                key={v.id}
-                className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/30 p-4"
-              >
-                <div className="min-w-0 flex-1">
-                  <p className="truncate font-semibold text-pink-100">{v.title}</p>
-                  <div className="mt-1.5 flex gap-4 text-xs text-purple-200/80">
-                    {v.views > 0 && <span>▶ {v.views.toLocaleString()}</span>}
-                    <span>❤️ {v.likes.toLocaleString()}</span>
-                    <span>💬 {v.comments.toLocaleString()}</span>
-                    <span className="text-purple-300/50">{v.publishedAt}</span>
-                  </div>
-                </div>
-                {v.url && (
-                  <a
-                    href={v.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="shrink-0 rounded-xl bg-pink-600 px-3.5 py-2 text-xs font-bold text-white transition hover:bg-pink-500"
-                  >
-                    ↗ Open
-                  </a>
-                )}
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Facebook Page Videos/Reels Gallery */}
-        <div className="rounded-2xl border border-white/10 bg-white/5 p-6 lg:col-span-2">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-lg font-bold text-white">Facebook Page ({data?.facebook?.pageName || "Gujju Toons"})</h2>
-            <span className="text-xs text-purple-200/60">
-              {data?.facebook?.mode === "live" ? "Live" : data?.facebook?.mode === "error" ? "Error" : "Ready"}
-            </span>
-          </div>
-          {(data?.facebook?.recentVideos || []).length === 0 ? (
-            <p className="text-xs text-purple-200/60">
-              {data?.facebook?.error ? `Facebook API: ${data.facebook.error}` : "હજી સુધી Facebook Page પર કોઈ Reels/Videos નથી."}
-            </p>
-          ) : (
-            <div className="space-y-3">
-              {(data?.facebook?.recentVideos || []).map((v) => (
-                <div
-                  key={v.id}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/30 p-4"
-                >
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-semibold text-sky-100">{v.title}</p>
-                    <div className="mt-1.5 flex gap-4 text-xs text-purple-200/80">
-                      {v.views > 0 && <span>▶ {v.views.toLocaleString()}</span>}
-                      <span className="text-purple-300/50">{v.publishedAt}</span>
-                    </div>
-                  </div>
-                  {v.url && (
-                    <a
-                      href={v.url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="shrink-0 rounded-xl bg-sky-600 px-3.5 py-2 text-xs font-bold text-white transition hover:bg-sky-500"
-                    >
-                      ↗ Open
-                    </a>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      </section>
-
       {/* Story Catalog + Cloud Actions Status */}
       <section className="grid gap-6 lg:grid-cols-2">
         <div className="rounded-2xl border border-white/10 bg-white/5 p-6">
-          <h2 className="mb-4 text-lg font-bold text-white">Story Pipeline (`stories/*.json`)</h2>
-          {triggerMsg && (
-            <p className="mb-3 rounded-lg border border-amber-400/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
-              {triggerMsg}
-            </p>
-          )}
+          <h2 className="mb-4 text-lg font-bold text-white">Story Catalog (`stories/*.json`)</h2>
           <div className="space-y-3">
             {(data?.stories || []).map((s) => {
               const titlePrefix = s.title.slice(0, 14);
               const ytPrefix = (s.youtubeTitle || s.title).slice(0, 16);
-              const isPublished = (data?.youtube.recentVideos || []).some(
+              const isPublished = ytVideos.some(
                 (v) => v.title.includes(titlePrefix) || v.title.includes(ytPrefix)
               );
               return (
@@ -661,11 +783,11 @@ export default function DashboardPage() {
                   </div>
                   {isPublished ? (
                     <span className="shrink-0 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3.5 py-1.5 text-xs font-semibold text-emerald-300">
-                      ✅ Published
+                      Published
                     </span>
                   ) : (
                     <span className="shrink-0 rounded-xl border border-slate-500/40 bg-slate-500/15 px-3.5 py-1.5 text-xs font-semibold text-slate-300">
-                      🖥 Local Render Only
+                      Local Render
                     </span>
                   )}
                 </div>
@@ -684,7 +806,7 @@ export default function DashboardPage() {
           </div>
           {!wfConfigured ? (
             <div className="rounded-xl border border-amber-400/25 bg-amber-500/5 p-4 text-xs text-amber-100/90">
-              Vercel → Settings → Environment Variables માં <code>GITHUB_PAT</code> ઉમેરો એટલે અહીં Scheduled Publish નો live status દેખાશે.
+              Add <code>GITHUB_PAT</code> in your environment variables to view live scheduled publish runs here.
             </div>
           ) : runs.length === 0 ? (
             <p className="text-xs text-purple-200/60">No publish runs triggered yet.</p>
@@ -749,7 +871,7 @@ export default function DashboardPage() {
               />
             </div>
             <p className="mt-3 text-center text-xs text-emerald-300">
-              🕒 Scheduled: {previewMp4.scheduledFor || "Next 7:30 AM / 6:30 PM IST"}
+              Scheduled: {previewMp4.scheduledFor || "Next 7:30 AM / 6:30 PM IST"}
             </p>
           </div>
         </div>
@@ -797,7 +919,7 @@ export default function DashboardPage() {
                   rel="noreferrer"
                   className="block w-full rounded-xl bg-rose-600 py-2.5 text-center text-xs font-bold text-white transition hover:bg-rose-500"
                 >
-                  ▶ Watch Directly in YouTube App ↗
+                  Watch on YouTube
                 </a>
               )}
             </div>

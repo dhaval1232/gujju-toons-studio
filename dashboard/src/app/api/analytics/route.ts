@@ -10,6 +10,10 @@ interface VideoItem {
   views: number;
   likes: number;
   comments: number;
+  reach?: number;
+  saves?: number;
+  shares?: number;
+  thumbnail?: string;
   publishedAt: string;
   url?: string;
 }
@@ -123,7 +127,7 @@ async function fetchYouTubeData() {
 
     if (uploadsPlaylistId) {
       const plRes = await fetch(
-        `https://www.googleapis.com/youtube/v3/playlistItems?part=contentDetails&playlistId=${encodeURIComponent(uploadsPlaylistId)}&maxResults=6&key=${encodeURIComponent(apiKey)}`,
+        `https://www.googleapis.com/youtube/v3/playlistItems?part=contentDetails&playlistId=${encodeURIComponent(uploadsPlaylistId)}&maxResults=10&key=${encodeURIComponent(apiKey)}`,
         { cache: "no-store" }
       );
       const plJson = await plRes.json();
@@ -200,27 +204,11 @@ async function fetchInstagramData() {
   if (!igUserId || !token) {
     return {
       mode: "demo" as const,
-      username: "GujjuToons",
+      username: "gujju.toons",
       followers: 0,
       mediaCount: 0,
-      recentReels: [
-        {
-          id: "ig-demo-1",
-          title: "વિક્રમ અને વેતાળ: સાચો મિત્ર કોણ? 👑👻",
-          views: 2150,
-          likes: 230,
-          comments: 27,
-          publishedAt: "2026-12-25",
-        },
-        {
-          id: "ig-demo-2",
-          title: "માના દરબારમાં એક ચમત્કાર 🙏✨",
-          views: 1640,
-          likes: 195,
-          comments: 22,
-          publishedAt: "2026-12-24",
-        },
-      ] as VideoItem[],
+      totalViews: 0,
+      recentReels: [] as VideoItem[],
     };
   }
 
@@ -234,15 +222,16 @@ async function fetchInstagramData() {
       return {
         mode: "error" as const,
         error: profile.error?.message || `Instagram API HTTP ${profileRes.status}`,
-        username: "GujjuToons",
+        username: "gujju.toons",
         followers: 0,
         mediaCount: 0,
+        totalViews: 0,
         recentReels: [],
       };
     }
 
     const mediaRes = await fetch(
-      `https://graph.facebook.com/v21.0/${encodeURIComponent(igUserId)}/media?fields=id,caption,like_count,comments_count,timestamp,permalink,media_type&limit=5&access_token=${encodeURIComponent(token)}`,
+      `https://graph.facebook.com/v21.0/${encodeURIComponent(igUserId)}/media?fields=id,caption,like_count,comments_count,timestamp,permalink,media_type,thumbnail_url&limit=10&access_token=${encodeURIComponent(token)}`,
       { cache: "no-store" }
     );
     const mediaJson = await mediaRes.json();
@@ -250,44 +239,82 @@ async function fetchInstagramData() {
       return {
         mode: "error" as const,
         error: mediaJson.error?.message || `Instagram Media HTTP ${mediaRes.status}`,
-        username: profile.username || "GujjuToons",
+        username: profile.username || "gujju.toons",
         followers: Number(profile.followers_count || 0),
         mediaCount: Number(profile.media_count || 0),
+        totalViews: 0,
         recentReels: [],
       };
     }
 
-    const recentReels: VideoItem[] = (mediaJson.data || []).map((m: {
+    const rawMedia = (mediaJson.data || []) as Array<{
       id: string;
       caption?: string;
       like_count?: number;
       comments_count?: number;
       timestamp?: string;
       permalink?: string;
-    }) => ({
-      id: m.id,
-      title: (m.caption || "Gujju Toons Reel").split("\n")[0].slice(0, 70),
-      views: 0,
-      likes: Number(m.like_count || 0),
-      comments: Number(m.comments_count || 0),
-      publishedAt: (m.timestamp || "").slice(0, 10),
-      url: m.permalink,
-    }));
+      thumbnail_url?: string;
+    }>;
+
+    const recentReels: VideoItem[] = await Promise.all(
+      rawMedia.map(async (m) => {
+        let views = 0;
+        let reach = 0;
+        let saves = 0;
+        let shares = 0;
+        try {
+          const insRes = await fetch(
+            `https://graph.facebook.com/v21.0/${encodeURIComponent(m.id)}/insights?metric=views,reach,saved,shares&access_token=${encodeURIComponent(token)}`,
+            { cache: "no-store" }
+          );
+          if (insRes.ok) {
+            const insJson = await insRes.json();
+            for (const row of insJson.data || []) {
+              const val = Number(row.values?.[0]?.value || 0);
+              if (row.name === "views") views = val;
+              else if (row.name === "reach") reach = val;
+              else if (row.name === "saved") saves = val;
+              else if (row.name === "shares") shares = val;
+            }
+          }
+        } catch {
+          // Ignore per-reel insight failures
+        }
+        return {
+          id: m.id,
+          title: (m.caption || "Gujju Toons Reel").split("\n")[0].slice(0, 70),
+          views,
+          likes: Number(m.like_count || 0),
+          comments: Number(m.comments_count || 0),
+          reach,
+          saves,
+          shares,
+          thumbnail: m.thumbnail_url,
+          publishedAt: (m.timestamp || "").slice(0, 10),
+          url: m.permalink,
+        };
+      })
+    );
+
+    const totalViews = recentReels.reduce((s, r) => s + r.views, 0);
 
     return {
       mode: "live" as const,
-      username: profile.username || "GujjuToons",
+      username: profile.username || "gujju.toons",
       followers: Number(profile.followers_count || 0),
       mediaCount: Number(profile.media_count || 0),
+      totalViews,
       recentReels,
     };
   } catch (err) {
     return {
       mode: "error" as const,
       error: err instanceof Error ? err.message : "Instagram API error",
-      username: "GujjuToons",
+      username: "gujju.toons",
       followers: 0,
       mediaCount: 0,
+      totalViews: 0,
       recentReels: [],
     };
   }
@@ -304,6 +331,7 @@ async function fetchFacebookData() {
       pageName: "Gujju Toons",
       followers: 0,
       videoCount: 0,
+      totalViews: 0,
       recentVideos: [] as VideoItem[],
     };
   }
@@ -321,12 +349,13 @@ async function fetchFacebookData() {
         pageName: "Gujju Toons",
         followers: 0,
         videoCount: 0,
+        totalViews: 0,
         recentVideos: [],
       };
     }
 
     const vidRes = await fetch(
-      `https://graph.facebook.com/v21.0/${encodeURIComponent(pageId)}/videos?fields=id,title,description,created_time,permalink_url&limit=5&access_token=${encodeURIComponent(token)}`,
+      `https://graph.facebook.com/v21.0/${encodeURIComponent(pageId)}/videos?fields=id,title,description,created_time,permalink_url,picture,likes.summary(true),comments.summary(true)&limit=10&access_token=${encodeURIComponent(token)}`,
       { cache: "no-store" }
     );
     const vidJson = await vidRes.json();
@@ -337,32 +366,59 @@ async function fetchFacebookData() {
         pageName: profile.name || "Gujju Toons",
         followers: Number(profile.followers_count ?? profile.fan_count ?? 0),
         videoCount: 0,
+        totalViews: 0,
         recentVideos: [],
       };
     }
 
-    const recentVideos: VideoItem[] = (vidJson.data || []).map((v: {
+    const rawVideos = (vidJson.data || []) as Array<{
       id: string;
       title?: string;
       description?: string;
       created_time?: string;
       permalink_url?: string;
-      views?: number;
-    }) => ({
-      id: v.id,
-      title: (v.title || v.description || "Gujju Toons Video").split("\n")[0].slice(0, 70),
-      views: Number(v.views || 0),
-      likes: 0,
-      comments: 0,
-      publishedAt: (v.created_time || "").slice(0, 10),
-      url: v.permalink_url ? `https://www.facebook.com${v.permalink_url}` : undefined,
-    }));
+      picture?: string;
+      likes?: { summary?: { total_count?: number } };
+      comments?: { summary?: { total_count?: number } };
+    }>;
+
+    const recentVideos: VideoItem[] = await Promise.all(
+      rawVideos.map(async (v) => {
+        let views = 0;
+        try {
+          const insRes = await fetch(
+            `https://graph.facebook.com/v21.0/${encodeURIComponent(v.id)}/video_insights?metric=total_video_views&access_token=${encodeURIComponent(token)}`,
+            { cache: "no-store" }
+          );
+          if (insRes.ok) {
+            const insJson = await insRes.json();
+            const val = insJson.data?.[0]?.values?.[0]?.value;
+            if (typeof val === "number") views = val;
+          }
+        } catch {
+          // Ignore per-video insight failures
+        }
+        return {
+          id: v.id,
+          title: (v.title || v.description || "Gujju Toons Video").split("\n")[0].slice(0, 70),
+          views,
+          likes: Number(v.likes?.summary?.total_count || 0),
+          comments: Number(v.comments?.summary?.total_count || 0),
+          thumbnail: v.picture,
+          publishedAt: (v.created_time || "").slice(0, 10),
+          url: v.permalink_url ? `https://www.facebook.com${v.permalink_url}` : undefined,
+        };
+      })
+    );
+
+    const totalViews = recentVideos.reduce((s, v) => s + v.views, 0);
 
     return {
       mode: "live" as const,
       pageName: profile.name || "Gujju Toons",
       followers: Number(profile.followers_count ?? profile.fan_count ?? 0),
       videoCount: recentVideos.length,
+      totalViews,
       recentVideos,
     };
   } catch (err) {
@@ -372,6 +428,7 @@ async function fetchFacebookData() {
       pageName: "Gujju Toons",
       followers: 0,
       videoCount: 0,
+      totalViews: 0,
       recentVideos: [],
     };
   }
