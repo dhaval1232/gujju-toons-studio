@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import fs from "node:fs";
 import path from "node:path";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 300;
 
 interface VideoItem {
   id: string;
@@ -339,7 +339,7 @@ async function fetchFacebookData() {
   try {
     const profileRes = await fetch(
       `https://graph.facebook.com/v21.0/${encodeURIComponent(pageId)}?fields=name,followers_count,fan_count&access_token=${encodeURIComponent(token)}`,
-      { cache: "no-store" }
+      { next: { revalidate: 300 } }
     );
     const profile = await profileRes.json();
     if (!profileRes.ok || profile.error) {
@@ -355,8 +355,8 @@ async function fetchFacebookData() {
     }
 
     const vidRes = await fetch(
-      `https://graph.facebook.com/v21.0/${encodeURIComponent(pageId)}/videos?fields=id,title,description,created_time,permalink_url,picture,likes.summary(true),comments.summary(true)&limit=25&access_token=${encodeURIComponent(token)}`,
-      { cache: "no-store" }
+      `https://graph.facebook.com/v21.0/${encodeURIComponent(pageId)}/videos?fields=id,title,description,created_time,permalink_url,picture,likes.summary(true),comments.summary(true)&limit=10&access_token=${encodeURIComponent(token)}`,
+      { next: { revalidate: 300 } }
     );
     const vidJson = await vidRes.json();
     if (!vidRes.ok || vidJson.error) {
@@ -388,7 +388,7 @@ async function fetchFacebookData() {
         try {
           const insRes = await fetch(
             `https://graph.facebook.com/v21.0/${encodeURIComponent(v.id)}/video_insights?metric=fb_reels_total_plays,blue_reels_play_count,total_video_views&access_token=${encodeURIComponent(token)}`,
-            { cache: "no-store" }
+            { next: { revalidate: 300 } }
           );
           if (insRes.ok) {
             const insJson = await insRes.json();
