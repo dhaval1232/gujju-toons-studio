@@ -230,12 +230,32 @@ async function fetchInstagramData() {
       { cache: "no-store" }
     );
     const profile = await profileRes.json();
+    if (!profileRes.ok || profile.error) {
+      return {
+        mode: "error" as const,
+        error: profile.error?.message || `Instagram API HTTP ${profileRes.status}`,
+        username: "GujjuToons",
+        followers: 0,
+        mediaCount: 0,
+        recentReels: [],
+      };
+    }
 
     const mediaRes = await fetch(
       `https://graph.facebook.com/v21.0/${encodeURIComponent(igUserId)}/media?fields=id,caption,like_count,comments_count,timestamp,permalink,media_type&limit=5&access_token=${encodeURIComponent(token)}`,
       { cache: "no-store" }
     );
     const mediaJson = await mediaRes.json();
+    if (!mediaRes.ok || mediaJson.error) {
+      return {
+        mode: "error" as const,
+        error: mediaJson.error?.message || `Instagram Media HTTP ${mediaRes.status}`,
+        username: profile.username || "GujjuToons",
+        followers: Number(profile.followers_count || 0),
+        mediaCount: Number(profile.media_count || 0),
+        recentReels: [],
+      };
+    }
 
     const recentReels: VideoItem[] = (mediaJson.data || []).map((m: {
       id: string;
@@ -306,10 +326,20 @@ async function fetchFacebookData() {
     }
 
     const vidRes = await fetch(
-      `https://graph.facebook.com/v21.0/${encodeURIComponent(pageId)}/videos?fields=id,title,description,created_time,permalink_url,views&limit=5&access_token=${encodeURIComponent(token)}`,
+      `https://graph.facebook.com/v21.0/${encodeURIComponent(pageId)}/videos?fields=id,title,description,created_time,permalink_url&limit=5&access_token=${encodeURIComponent(token)}`,
       { cache: "no-store" }
     );
     const vidJson = await vidRes.json();
+    if (!vidRes.ok || vidJson.error) {
+      return {
+        mode: "error" as const,
+        error: vidJson.error?.message || `Facebook Videos HTTP ${vidRes.status}`,
+        pageName: profile.name || "Gujju Toons",
+        followers: Number(profile.followers_count ?? profile.fan_count ?? 0),
+        videoCount: 0,
+        recentVideos: [],
+      };
+    }
 
     const recentVideos: VideoItem[] = (vidJson.data || []).map((v: {
       id: string;
