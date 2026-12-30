@@ -1,8 +1,17 @@
 {
-  "crons": [
-    {
-      "path": "/api/trigger-publish?story=stories/vikram_betal_part2.json&target=youtube",
-      "schedule": "0 13 * * *"
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "schedules": {
+    "daily-publish-morning": {
+      "schedule": "30 7 * * *",
+      "timezone": "Asia/Kolkata",
+      "path": "/api/trigger-publish",
+      "requestMethod": "GET"
+    },
+    "daily-publish-evening": {
+      "schedule": "30 18 * * *",
+      "timezone": "Asia/Kolkata",
+      "path": "/api/trigger-publish",
+      "requestMethod": "GET"
     }
-  ]
+  }
 }
