@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import fs from "node:fs";
 import path from "node:path";
 
-export const revalidate = 300;
+export const dynamic = "force-dynamic";
 
 interface VideoItem {
   id: string;
@@ -215,7 +215,7 @@ async function fetchInstagramData() {
   try {
     const profileRes = await fetch(
       `https://graph.facebook.com/v21.0/${encodeURIComponent(igUserId)}?fields=username,followers_count,media_count&access_token=${encodeURIComponent(token)}`,
-      { next: { revalidate: 300 } }
+      { cache: "no-store" }
     );
     const profile = await profileRes.json();
     if (!profileRes.ok || profile.error) {
@@ -232,7 +232,7 @@ async function fetchInstagramData() {
 
     const mediaRes = await fetch(
       `https://graph.facebook.com/v21.0/${encodeURIComponent(igUserId)}/media?fields=id,caption,like_count,comments_count,timestamp,permalink,media_type,thumbnail_url&limit=50&access_token=${encodeURIComponent(token)}`,
-      { next: { revalidate: 300 } }
+      { cache: "no-store" }
     );
     const mediaJson = await mediaRes.json();
     if (!mediaRes.ok || mediaJson.error) {
@@ -266,7 +266,7 @@ async function fetchInstagramData() {
         try {
           const insRes = await fetch(
             `https://graph.facebook.com/v21.0/${encodeURIComponent(m.id)}/insights?metric=views,reach,saved,shares&access_token=${encodeURIComponent(token)}`,
-            { next: { revalidate: 300 } }
+            { cache: "no-store" }
           );
           if (insRes.ok) {
             const insJson = await insRes.json();
@@ -339,7 +339,7 @@ async function fetchFacebookData() {
   try {
     const profileRes = await fetch(
       `https://graph.facebook.com/v21.0/${encodeURIComponent(pageId)}?fields=name,followers_count,fan_count&access_token=${encodeURIComponent(token)}`,
-      { next: { revalidate: 300 } }
+      { cache: "no-store" }
     );
     const profile = await profileRes.json();
     if (!profileRes.ok || profile.error) {
@@ -356,7 +356,7 @@ async function fetchFacebookData() {
 
     const vidRes = await fetch(
       `https://graph.facebook.com/v21.0/${encodeURIComponent(pageId)}/videos?fields=id,title,description,created_time,permalink_url,picture,likes.summary(true),comments.summary(true)&limit=50&access_token=${encodeURIComponent(token)}`,
-      { next: { revalidate: 300 } }
+      { cache: "no-store" }
     );
     const vidJson = await vidRes.json();
     if (!vidRes.ok || vidJson.error) {
@@ -388,7 +388,7 @@ async function fetchFacebookData() {
         try {
           const insRes = await fetch(
             `https://graph.facebook.com/v21.0/${encodeURIComponent(v.id)}/video_insights?metric=fb_reels_total_plays,blue_reels_play_count,total_video_views&access_token=${encodeURIComponent(token)}`,
-            { next: { revalidate: 300 } }
+            { cache: "no-store" }
           );
           if (insRes.ok) {
             const insJson = await insRes.json();
