@@ -59,8 +59,11 @@ Every item in `config/cloud_queue.json` tracks all 3 platforms individually:
     ```
     (Keep `force_platforms=false` so already-published platforms are skipped automatically.)
 
-## 5. Git Queue Sync Discipline
-- Before committing/scheduling to `config/cloud_queue.json`, ALWAYS `git fetch origin main` and check `origin/main`'s latest queue so you don't overwrite a bot publish commit or hit slot conflicts.
+## 5. Workflow Safety & Git Queue Sync Discipline
+- **Pass workflow inputs via `env:` vars** (`INPUT_MODE`, `INPUT_VIDEO_NAME`, `INPUT_TITLE`, `INPUT_PLATFORMS`, `INPUT_FORCE_PLATFORMS`) — never interpolate `${{ inputs.* }}` directly into bash double-quoted strings (titles with `"`, `$`, or backticks will break the script).
+- **URL-encode `video_url` filenames** with `urllib.parse.quote()` (`scripts/publish_queue_item.py`).
+- **Preserve `platforms` on re-approve:** Dashboard `cloud-queue` approve action must keep existing `platforms` IDs so a re-approved video never double-uploads to an already-published platform.
+- **Read from `origin/main` before scheduling:** Before checking slot conflicts or updating `config/cloud_queue.json`, ALWAYS `git fetch origin main` and load `origin/main:config/cloud_queue.json` (never trust a stale local file).
 - `scripts/schedule_local_video.py` always runs `git pull --rebase --autostash origin main` with retry before pushing.
 
 ## 6. Post-Schedule & Post-Publish Verification Checklist
@@ -69,4 +72,7 @@ Every item in `config/cloud_queue.json` tracks all 3 platforms individually:
    - Workflow succeeded (green ✅) — NOT red ❌ (`partial`/`failed`).
    - Log prints `[YouTube] Published`, `[Instagram] Published Reel ID`, AND `[Facebook] Published Page Video ID`.
    - Confirm `config/cloud_queue.json` on `origin/main` has `"status": "published"` and all 3 platforms marked `"published"`.
-3. **Always verify Meta tokens** if any Graph API error repeats (HTTP 400 / OAuthException code 190): check `debug_token` confirms `type: PAGE`, `is_valid: True`, `expires_at: 0`, and that `FB_CONFIG_JSON` / `IG_CONFIG_JSON` GitHub secrets match local valid tokens.
+3. **Token Health Checks:**
+   - **Meta (`FB_CONFIG_JSON` / `IG_CONFIG_JSON`):** If any Graph API error repeats (HTTP 400 / OAuthException code 190), verify `debug_token` confirms `type: PAGE`, `is_valid: True`, `expires_at: 0`, and that GitHub Secrets match local valid tokens.
+   - **YouTube (`YT_TOKEN_JSON`):** Keep the Google Cloud OAuth Consent Screen **"In production"** (if left in "Testing", refresh tokens expire every 7 days).
+4. **Keep `render_outro.mjs` & `append_outro.sh` in `yuv420p` (`-color_range tv`, BT.709)** so every video meets YouTube/Meta compatibility standards.
