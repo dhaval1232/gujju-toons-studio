@@ -157,11 +157,33 @@
     "local_20261231_185827.mp4": {
       "videoName": "local_20261231_185827.mp4",
       "title": "અમદાવાદ ફ્લાવર શો 2027 | 110 ફૂટની વ્હેલ, ટિકિટ ભાવ અને સંપૂર્ણ માહિતી",
-      "status": "approved",
+      "status": "published",
       "scheduledFor": "2027-01-01 07:30 AM IST",
       "category": "news_travel",
       "topic": "Ahmedabad International Flower Show 2027 at Sabarmati Riverfront: 110-ft floral whale, 8 themes, 50+ sculptures, ticket prices ₹100/₹130, Jan 1-17.",
-      "updatedAt": "2026-12-31T13:30:28.861692+00:00"
+      "updatedAt": "2026-12-31T13:34:37.036975+00:00",
+      "platforms": {
+        "youtube": {
+          "status": "published",
+          "id": "RkEEaZVL95s",
+          "publishedAt": "2026-12-31T13:33:37.469704+00:00",
+          "attempts": 1,
+          "url": "https://youtube.com/shorts/RkEEaZVL95s"
+        },
+        "instagram": {
+          "status": "published",
+          "id": "17995376862084643",
+          "publishedAt": "2026-12-31T13:34:31.424928+00:00",
+          "attempts": 1
+        },
+        "facebook": {
+          "status": "published",
+          "id": "3412676015583977",
+          "publishedAt": "2026-12-31T13:34:37.036938+00:00",
+          "attempts": 1,
+          "url": "https://www.facebook.com/reel/3412676015583977/"
+        }
+      }
     }
   }
 }
