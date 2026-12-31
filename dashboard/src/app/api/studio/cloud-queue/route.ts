@@ -132,6 +132,7 @@ export async function POST(req: NextRequest) {
         ...(scheduledFor || existing?.scheduledFor ? { scheduledFor: scheduledFor || existing?.scheduledFor } : {}),
         ...(category || existing?.category ? { category: category || existing?.category } : {}),
         ...(topic || existing?.topic ? { topic: topic || existing?.topic } : {}),
+        ...(existing?.platforms ? { platforms: existing.platforms } : {}),
       };
       await writeQueueToGitHub(token, repo, { items }, sha, `queue: approve ${videoName}`);
       return NextResponse.json({ ok: true, status: "approved", items });

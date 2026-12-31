@@ -85,7 +85,7 @@ async function main() {
     const ffmpeg = spawn('ffmpeg', [
       '-y', '-f', 'image2pipe', '-vcodec', 'mjpeg', '-r', String(FPS), '-i', '-',
       '-i', AUDIO_PATH, '-c:v', 'libx264', '-preset', 'medium', '-crf', '18',
-      '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-shortest',
+      '-pix_fmt', 'yuv420p', '-color_range', 'tv', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:a', 'aac', '-b:a', '192k', '-shortest',
       '-movflags', '+faststart', OUT_MP4
     ], { stdio: ['pipe', 'inherit', 'inherit'] });
 

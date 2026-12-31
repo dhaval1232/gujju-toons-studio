@@ -67,18 +67,23 @@ jobs:
       - name: Publish to YouTube Shorts, Instagram Reels & Facebook Page
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          INPUT_VIDEO_NAME: ${{ inputs.video_name }}
+          INPUT_TITLE: ${{ inputs.title }}
+          INPUT_PLATFORMS: ${{ inputs.platforms }}
+          INPUT_FORCE_PLATFORMS: ${{ inputs.force_platforms }}
         run: |
-          FORCE_FLAG=""
-          if [ "${{ inputs.force_platforms }}" = "true" ]; then
-            FORCE_FLAG="--force-platforms"
+          PLATFORMS="${INPUT_PLATFORMS:-all}"
+          ARGS=(
+            --mode force
+            --video-name "$INPUT_VIDEO_NAME"
+            --title "$INPUT_TITLE"
+            --platforms "$PLATFORMS"
+          )
+          if [ "$INPUT_FORCE_PLATFORMS" = "true" ]; then
+            ARGS+=(--force-platforms)
           fi
           set +e
-          python3 scripts/publish_queue_item.py \
-            --mode force \
-            --video-name "${{ inputs.video_name }}" \
-            --title "${{ inputs.title }}" \
-            --platforms "${{ inputs.platforms || 'all' }}" \
-            $FORCE_FLAG
+          python3 scripts/publish_queue_item.py "${ARGS[@]}"
           PUBLISH_EXIT=$?
           set -e
 
@@ -87,7 +92,7 @@ jobs:
             git config user.name "gujju-toons-bot"
             git config user.email "ai.dhaval1232@gmail.com"
             git add config/cloud_queue.json
-            git commit -m "queue: mark ${{ inputs.video_name }} ${STATUS_OUT:-updated}" || true
+            git commit -m "queue: mark ${INPUT_VIDEO_NAME} ${STATUS_OUT:-updated}" || true
             for i in 1 2 3; do
               git pull --rebase --autostash origin main
               if git push origin main; then

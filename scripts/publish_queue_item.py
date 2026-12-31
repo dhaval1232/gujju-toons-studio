@@ -21,6 +21,7 @@ import subprocess
 import sys
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
@@ -229,7 +230,7 @@ def main() -> int:
 
     yt_title, desc, tags = build_youtube_metadata(raw_title, topic=topic, category=category)
     social_caption = f"{yt_title}\n\n{desc[:1500]}".strip()
-    public_video_url = f"https://github.com/{args.repo}/releases/download/{args.release_tag}/{vname}"
+    public_video_url = f"https://github.com/{args.repo}/releases/download/{args.release_tag}/{quote(vname)}"
 
     pstate: dict[str, Any] = item.setdefault("platforms", {})
     failures: list[str] = []

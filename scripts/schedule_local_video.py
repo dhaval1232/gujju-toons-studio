@@ -122,14 +122,25 @@ def main() -> int:
     _probe_video(video_path)
 
     # Sync latest queue from origin/main first when pushing, so slot conflict checks see real state.
+    doc: dict | None = None
     if not args.no_push:
-        subprocess.run(["git", "fetch", "origin", "main"], cwd=ROOT, check=False)
+        fetch = subprocess.run(["git", "fetch", "origin", "main"], cwd=ROOT, check=False)
+        if fetch.returncode == 0:
+            remote_q = subprocess.run(
+                ["git", "show", "origin/main:config/cloud_queue.json"],
+                cwd=ROOT,
+                capture_output=True,
+                text=True,
+            )
+            if remote_q.returncode == 0 and remote_q.stdout.strip():
+                doc = json.loads(remote_q.stdout)
 
     QUEUE_PATH.parent.mkdir(parents=True, exist_ok=True)
-    if QUEUE_PATH.exists():
-        doc = json.loads(QUEUE_PATH.read_text(encoding="utf-8"))
-    else:
-        doc = {"items": {}}
+    if doc is None:
+        if QUEUE_PATH.exists():
+            doc = json.loads(QUEUE_PATH.read_text(encoding="utf-8"))
+        else:
+            doc = {"items": {}}
     items = doc.setdefault("items", {})
 
     asset_name = _safe_asset_name(args.name or f"local_{dt.datetime.now().strftime('%Y%m%d_%H%M%S')}")

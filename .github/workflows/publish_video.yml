@@ -76,12 +76,17 @@ jobs:
         id: publish_step
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          INPUT_MODE: ${{ inputs.mode }}
+          INPUT_VIDEO_NAME: ${{ inputs.video_name }}
+          INPUT_PLATFORMS: ${{ inputs.platforms }}
         run: |
+          MODE="${INPUT_MODE:-scheduled}"
+          PLATFORMS="${INPUT_PLATFORMS:-all}"
           set +e
           python3 scripts/publish_queue_item.py \
-            --mode "${{ inputs.mode || 'scheduled' }}" \
-            --video-name "${{ inputs.video_name || '' }}" \
-            --platforms "${{ inputs.platforms || 'all' }}"
+            --mode "$MODE" \
+            --video-name "$INPUT_VIDEO_NAME" \
+            --platforms "$PLATFORMS"
           PUBLISH_EXIT=$?
           set -e
           echo "publish_exit=$PUBLISH_EXIT" >> "$GITHUB_OUTPUT"
