@@ -126,11 +126,33 @@
     "mahadev_new_year_2027.mp4": {
       "videoName": "mahadev_new_year_2027.mp4",
       "title": "મહાદેવના આશીર્વાદ સાથે 2027ની શરૂઆત",
-      "status": "approved",
+      "status": "published",
       "scheduledFor": "2026-12-31 06:30 PM IST",
       "category": "devotional",
       "topic": "મહાદેવના આશીર્વાદથી આવનારું 2027નું વર્ષ સૌના જીવનમાં સુખ, શાંતિ અને સમૃદ્ધિ લાવે. આ ભક્તિમય 3D એનિમેશન દરેક શિવભક્ત સાથે શેર કરો. હર હર મહાદેવ!",
-      "updatedAt": "2026-12-31T08:46:08.363606+00:00"
+      "updatedAt": "2026-12-31T13:08:17.583608+00:00",
+      "platforms": {
+        "youtube": {
+          "status": "published",
+          "id": "MpgHXUAWFjA",
+          "publishedAt": "2026-12-31T13:07:01.213277+00:00",
+          "attempts": 1,
+          "url": "https://youtube.com/shorts/MpgHXUAWFjA"
+        },
+        "instagram": {
+          "status": "published",
+          "id": "18139635230300182",
+          "publishedAt": "2026-12-31T13:08:10.233771+00:00",
+          "attempts": 1
+        },
+        "facebook": {
+          "status": "published",
+          "id": "1162154936451457",
+          "publishedAt": "2026-12-31T13:08:17.583578+00:00",
+          "attempts": 1,
+          "url": "https://www.facebook.com/reel/1162154936451457/"
+        }
+      }
     }
   }
 }
