@@ -63,11 +63,11 @@
     "dwarka_underwater_mystery.mp4": {
       "videoName": "dwarka_underwater_mystery.mp4",
       "title": "સમુદ્રમાં ડૂબેલી દ્વારકાનું રહસ્ય | Submerged Dwarka 3D Mystery | Krishna #Shorts",
-      "status": "partial",
+      "status": "published",
       "scheduledFor": "2026-12-31 07:30 AM IST",
       "category": "mystery",
       "topic": "ગુજરાતના દરિયાની ઊંડાઈમાં છુપાયેલા પ્રાચીન દ્વારકાનાં રહસ્યો અને પૌરાણિક કથાઓ (3D એનિમેટેડ પુનઃનિર્માણ).",
-      "updatedAt": "2026-12-31T02:15:29+00:00",
+      "updatedAt": "2026-12-31T03:34:23.704589+00:00",
       "platforms": {
         "youtube": {
           "status": "published",
@@ -84,10 +84,11 @@
           "attempts": 1
         },
         "facebook": {
-          "status": "failed",
-          "error": "HTTP 413 Request Entity Too Large (163 MB multipart upload; fixed by passing video_url)",
-          "attempts": 1,
-          "lastAttemptAt": "2026-12-31T02:15:29+00:00"
+          "status": "published",
+          "id": "1550874560582787",
+          "publishedAt": "2026-12-31T03:34:23.704546+00:00",
+          "attempts": 2,
+          "url": "https://www.facebook.com/reel/1550874560582787/"
         }
       }
     },
