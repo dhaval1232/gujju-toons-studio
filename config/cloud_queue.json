@@ -95,11 +95,11 @@
     "baba_kedarnath_yatra.mp4": {
       "videoName": "baba_kedarnath_yatra.mp4",
       "title": "બાબા કેદારનાથની દિવ્ય યાત્રા | Kedarnath Yatra 3D Drone View | Mahadev #Shorts",
-      "status": "partial",
+      "status": "published",
       "scheduledFor": "2026-12-31 06:30 PM IST",
       "category": "devotional",
       "topic": "હરિદ્વારથી ગૌરીકુંડ અને હિમાલયની સુંદર વાદીઓ વચ્ચે બાબા કેદારનાથ મંદિર સુધીની દિવ્ય 3D યાત્રા.",
-      "updatedAt": "2026-12-30T23:46:41+00:00",
+      "updatedAt": "2026-12-31T03:35:55.661113+00:00",
       "platforms": {
         "youtube": {
           "status": "published",
@@ -109,16 +109,17 @@
           "attempts": 1
         },
         "instagram": {
-          "status": "failed",
-          "error": "HTTP 400 Bad Request on /{ig_user_id}/media (body was hidden prior to fix)",
-          "attempts": 1,
-          "lastAttemptAt": "2026-12-30T23:46:41+00:00"
+          "status": "published",
+          "id": "18042948635658737",
+          "publishedAt": "2026-12-31T03:35:49.122729+00:00",
+          "attempts": 2
         },
         "facebook": {
-          "status": "failed",
-          "error": "OAuthException code 190: Page token lookup did not succeed (prior to retry/logging fix)",
-          "attempts": 1,
-          "lastAttemptAt": "2026-12-30T23:46:41+00:00"
+          "status": "published",
+          "id": "1199386345862481",
+          "publishedAt": "2026-12-31T03:35:55.661078+00:00",
+          "attempts": 2,
+          "url": "https://www.facebook.com/reel/1199386345862481/"
         }
       }
     }
