@@ -1,27 +1,44 @@
 name: Gujju Toons Scheduled Publish
 
+# NOTE: Do NOT add `on.schedule` here.
+# Vercel `dashboard/vercel.json` ("schedules", timezone: Asia/Kolkata) is the
+# SINGLE authoritative scheduler that calls `/api/trigger-publish` -> workflow_dispatch.
+# Running both GitHub cron and Vercel schedules causes double-publishing.
 on:
-  schedule:
-    - cron: "0 2 * * *"    # 7:30 AM IST
-    - cron: "0 13 * * *"   # 6:30 PM IST
   workflow_dispatch:
     inputs:
+      mode:
+        description: "scheduled (respects scheduledFor due-time gate) or force"
+        required: false
+        default: "scheduled"
+      video_name:
+        description: "Optional specific MP4 filename to publish/retry"
+        required: false
+        default: ""
+      platforms:
+        description: "Optional comma-separated platforms (all, youtube, instagram, facebook)"
+        required: false
+        default: "all"
       story:
-        description: "Optional story label"
+        description: "Legacy optional story label"
         required: false
         default: "queue"
       target:
-        description: "Publish target: youtube"
+        description: "Legacy optional target"
         required: false
-        default: "youtube"
+        default: "all"
 
 permissions:
   contents: write
 
+concurrency:
+  group: gujju-toons-publish
+  cancel-in-progress: false
+
 jobs:
   publish-scheduled:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -31,9 +48,8 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Install YouTube API dependencies
-        run: |
-          pip install --quiet google-api-python-client google-auth-oauthlib requests
+      - name: Install API dependencies
+        run: pip install --no-cache-dir google-api-python-client google-auth-oauthlib requests
 
       - name: Restore YouTube, Instagram & Facebook credentials from Secrets
         env:
@@ -56,68 +72,35 @@ jobs:
             printf '%s' "$FB_CONFIG_JSON" > config/facebook.json
           fi
 
-      - name: Publish Next Scheduled Video from Queue
-        id: cloud_queue
+      - name: Publish Due Scheduled Video (Per-Platform Idempotent)
+        id: publish_step
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          python3 - << 'PY'
-          import json, os, subprocess
-          from pathlib import Path
-          from engine.seo import build_youtube_metadata
-          from scripts.publish import publish_youtube, publish_instagram, publish_facebook
+          set +e
+          python3 scripts/publish_queue_item.py \
+            --mode "${{ inputs.mode || 'scheduled' }}" \
+            --video-name "${{ inputs.video_name || '' }}" \
+            --platforms "${{ inputs.platforms || 'all' }}"
+          PUBLISH_EXIT=$?
+          set -e
+          echo "publish_exit=$PUBLISH_EXIT" >> "$GITHUB_OUTPUT"
 
-          q_path = Path("config/cloud_queue.json")
-          if not q_path.exists():
-              print("No cloud_queue.json found.")
-              raise SystemExit(0)
-
-          doc = json.loads(q_path.read_text(encoding="utf-8"))
-          items = doc.get("items", {})
-          approved = sorted(
-              [v for v in items.values() if v.get("status") == "approved"],
-              key=lambda v: (v.get("scheduledFor") or "9999", v.get("updatedAt") or ""),
-          )
-          if not approved:
-              print("No scheduled (approved) video in queue. Skipping.")
-              raise SystemExit(0)
-
-          item = approved[0]
-          vname = item["videoName"]
-          title = (item.get("title") or vname.replace(".mp4", "")).strip()
-          Path("output").mkdir(exist_ok=True)
-          subprocess.run(["gh", "release", "download", "studio-renders", "-p", vname, "-D", "output/"], check=True)
-          mp4 = Path("output") / vname
-          yt_title, desc, tags = build_youtube_metadata(
-              title,
-              topic=(item.get("topic") or "").strip(),
-              category=(item.get("category") or "devotional").strip(),
-          )
-          publish_youtube(mp4, yt_title, desc, tags)
-
-          social_caption = f"{yt_title}\n\n{desc[:1500]}".strip()
-          ig_video_url = f"https://github.com/dhaval1232/gujju-toons-studio/releases/download/studio-renders/{vname}"
-          if Path("config/instagram.json").exists():
-              try:
-                  publish_instagram(mp4, social_caption, video_url=ig_video_url)
-              except Exception as exc:
-                  print(f"[Instagram][WARN] Publish failed: {exc}")
-          if Path("config/facebook.json").exists():
-              try:
-                  publish_facebook(mp4, social_caption)
-              except Exception as exc:
-                  print(f"[Facebook][WARN] Publish failed: {exc}")
-
-          items[vname]["status"] = "published"
-          q_path.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
-              f.write("published=true\n")
-          PY
-          if grep -q "published=true" "$GITHUB_OUTPUT" 2>/dev/null; then
+          if grep -q "updated=true" "$GITHUB_OUTPUT" 2>/dev/null; then
+            VIDEO_OUT=$(grep "^video_name=" "$GITHUB_OUTPUT" | cut -d= -f2-)
+            STATUS_OUT=$(grep "^overall_status=" "$GITHUB_OUTPUT" | cut -d= -f2-)
             git config user.name "gujju-toons-bot"
             git config user.email "ai.dhaval1232@gmail.com"
             git add config/cloud_queue.json
-            git commit -m "queue: mark scheduled video published" || true
-            git pull --rebase --autostash origin main
-            git push origin main
+            git commit -m "queue: mark ${VIDEO_OUT:-scheduled} ${STATUS_OUT:-updated}" || true
+            for i in 1 2 3; do
+              git pull --rebase --autostash origin main
+              if git push origin main; then
+                break
+              fi
+              echo "git push failed (attempt $i/3), retrying..."
+              sleep 2
+            done
           fi
+
+          exit "$PUBLISH_EXIT"

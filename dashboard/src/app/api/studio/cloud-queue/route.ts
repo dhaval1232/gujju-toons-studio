@@ -1,17 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
+import type { ScheduledQueueItem } from "@/lib/queue";
 
 export const dynamic = "force-dynamic";
 
-interface QueueItem {
-  videoName: string;
-  title: string;
-  status: "pending" | "approved" | "rejected" | "published";
-  updatedAt: string;
-  scheduledFor?: string;
-  category?: string;
-  topic?: string;
-  downloadUrl?: string;
-}
+type QueueItem = ScheduledQueueItem;
 
 interface QueueDoc {
   items: Record<string, QueueItem>;

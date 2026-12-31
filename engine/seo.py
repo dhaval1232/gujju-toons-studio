@@ -5,15 +5,39 @@ from __future__ import annotations
 from typing import Dict, List, Tuple
 
 
+def _smart_truncate(text: str, max_len: int) -> str:
+    """Truncate on a clean word boundary without leaving dangling '#' or '|' symbols."""
+    cleaned = " ".join((text or "").split())
+    if len(cleaned) <= max_len:
+        return cleaned
+    cut = cleaned[:max_len]
+    if " " in cut:
+        cut = cut.rsplit(" ", 1)[0]
+    cut = cut.rstrip(" |•-–—#,:")
+    return cut
+
+
 def build_youtube_metadata(
     title: str,
     topic: str = "",
     category: str = "devotional",
 ) -> Tuple[str, str, List[str]]:
     clean_title = (title or "ગુજરાતી વાર્તા").strip()
-    yt_title = f"{clean_title} | Gujarati Story #Shorts #GujjuToons"
-    if len(yt_title) > 98:
-        yt_title = f"{clean_title[:72]} | #Shorts #GujjuToons"
+    # Strip trailing #Shorts variants so we never duplicate or chop them mid-word.
+    base_title = clean_title
+    for suffix in ("#Shorts", "#shorts", "#SHORTS"):
+        if base_title.endswith(suffix):
+            base_title = base_title[: -len(suffix)].rstrip(" |•-–—")
+
+    full_suffix = " | Gujarati Story #Shorts #GujjuToons"
+    short_suffix = " | #Shorts #GujjuToons"
+    if len(base_title) + len(full_suffix) <= 98:
+        yt_title = f"{base_title}{full_suffix}"
+    elif len(base_title) + len(short_suffix) <= 98:
+        yt_title = f"{base_title}{short_suffix}"
+    else:
+        allowed = 98 - len(short_suffix)
+        yt_title = f"{_smart_truncate(base_title, allowed)}{short_suffix}"
 
     topic_line = f"\n📌 વિષય: {topic.strip()}\n" if topic.strip() else "\n"
     desc = (

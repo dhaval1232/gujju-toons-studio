@@ -63,20 +63,63 @@
     "dwarka_underwater_mystery.mp4": {
       "videoName": "dwarka_underwater_mystery.mp4",
       "title": "સમુદ્રમાં ડૂબેલી દ્વારકાનું રહસ્ય | Submerged Dwarka 3D Mystery | Krishna #Shorts",
-      "status": "published",
+      "status": "partial",
       "scheduledFor": "2026-12-31 07:30 AM IST",
       "category": "mystery",
       "topic": "ગુજરાતના દરિયાની ઊંડાઈમાં છુપાયેલા પ્રાચીન દ્વારકાનાં રહસ્યો અને પૌરાણિક કથાઓ (3D એનિમેટેડ પુનઃનિર્માણ).",
-      "updatedAt": "2026-12-30T16:37:18.027813+00:00"
+      "updatedAt": "2026-12-31T02:15:29+00:00",
+      "platforms": {
+        "youtube": {
+          "status": "published",
+          "id": "GaVt0aFBP7Q",
+          "url": "https://youtube.com/shorts/GaVt0aFBP7Q",
+          "publishedAt": "2026-12-31T02:15:29+00:00",
+          "attempts": 1
+        },
+        "instagram": {
+          "status": "published",
+          "id": "18115161466920084",
+          "url": "https://www.instagram.com/reel/DhmIVZyhWii/",
+          "publishedAt": "2026-12-31T02:15:22+00:00",
+          "attempts": 1
+        },
+        "facebook": {
+          "status": "failed",
+          "error": "HTTP 413 Request Entity Too Large (163 MB multipart upload; fixed by passing video_url)",
+          "attempts": 1,
+          "lastAttemptAt": "2026-12-31T02:15:29+00:00"
+        }
+      }
     },
     "baba_kedarnath_yatra.mp4": {
       "videoName": "baba_kedarnath_yatra.mp4",
       "title": "બાબા કેદારનાથની દિવ્ય યાત્રા | Kedarnath Yatra 3D Drone View | Mahadev #Shorts",
-      "status": "published",
+      "status": "partial",
       "scheduledFor": "2026-12-31 06:30 PM IST",
       "category": "devotional",
       "topic": "હરિદ્વારથી ગૌરીકુંડ અને હિમાલયની સુંદર વાદીઓ વચ્ચે બાબા કેદારનાથ મંદિર સુધીની દિવ્ય 3D યાત્રા.",
-      "updatedAt": "2026-12-30T16:39:45.791824+00:00"
+      "updatedAt": "2026-12-30T23:46:41+00:00",
+      "platforms": {
+        "youtube": {
+          "status": "published",
+          "id": "CCvFOFSzgcE",
+          "url": "https://youtube.com/shorts/CCvFOFSzgcE",
+          "publishedAt": "2026-12-30T23:46:41+00:00",
+          "attempts": 1
+        },
+        "instagram": {
+          "status": "failed",
+          "error": "HTTP 400 Bad Request on /{ig_user_id}/media (body was hidden prior to fix)",
+          "attempts": 1,
+          "lastAttemptAt": "2026-12-30T23:46:41+00:00"
+        },
+        "facebook": {
+          "status": "failed",
+          "error": "OAuthException code 190: Page token lookup did not succeed (prior to retry/logging fix)",
+          "attempts": 1,
+          "lastAttemptAt": "2026-12-30T23:46:41+00:00"
+        }
+      }
     }
   }
 }

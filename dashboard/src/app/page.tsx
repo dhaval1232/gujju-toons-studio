@@ -25,6 +25,12 @@ interface StoryItem {
   linesCount: number;
 }
 
+import {
+  compareQueueItemsChronologically,
+  getMissingPlatforms,
+  type ScheduledQueueItem,
+} from "@/lib/queue";
+
 interface WorkflowRun {
   id: number;
   name: string;
@@ -32,17 +38,6 @@ interface WorkflowRun {
   conclusion: string | null;
   createdAt: string;
   url: string;
-}
-
-interface ScheduledQueueItem {
-  videoName: string;
-  title: string;
-  status: "pending" | "approved" | "rejected" | "published";
-  updatedAt: string;
-  scheduledFor?: string;
-  category?: string;
-  topic?: string;
-  downloadUrl?: string;
 }
 
 interface AnalyticsData {
@@ -149,8 +144,8 @@ export default function DashboardPage() {
       setRuns(wf.runs || []);
       const qJson = await qRes.json();
       if (qJson.ok && qJson.items) {
-        const list = Object.values(qJson.items as Record<string, ScheduledQueueItem>).sort((a, b) =>
-          (a.scheduledFor || a.updatedAt).localeCompare(b.scheduledFor || b.updatedAt)
+        const list = Object.values(qJson.items as Record<string, ScheduledQueueItem>).sort(
+          compareQueueItemsChronologically
         );
         setQueueItems(list);
       }
@@ -159,14 +154,19 @@ export default function DashboardPage() {
     }
   };
 
-  const publishScheduledNow = async (item: ScheduledQueueItem) => {
+  const publishScheduledNow = async (item: ScheduledQueueItem, platforms?: string[]) => {
     setQueueBusy(item.videoName);
-    setQueueMsg(`Publishing "${item.title}" to YouTube Shorts, Instagram Reels & Facebook Page...`);
+    const label = platforms && platforms.length > 0 ? platforms.join(", ") : "YouTube Shorts, Instagram Reels & Facebook Page";
+    setQueueMsg(`Publishing "${item.title}" to ${label}...`);
     try {
       const res = await fetch("/api/studio/cloud-publish", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ videoName: item.videoName, title: item.title }),
+        body: JSON.stringify({
+          videoName: item.videoName,
+          title: item.title,
+          platforms: platforms && platforms.length > 0 ? platforms.join(",") : "all",
+        }),
       });
       const json = await res.json();
       if (!json.ok) throw new Error(json.error || "Publish failed");
@@ -230,7 +230,9 @@ export default function DashboardPage() {
     ...activeChartList.map((v) => (v.views > 0 ? v.views : v.likes + v.comments))
   );
 
-  const scheduledVideos = queueItems.filter((item) => item.status === "approved");
+  const scheduledVideos = queueItems.filter(
+    (item) => item.status === "approved" || item.status === "partial" || item.status === "failed"
+  );
   const publishedQueueCount = queueItems.filter((item) => item.status === "published").length;
 
   return (
@@ -468,12 +470,48 @@ export default function DashboardPage() {
               >
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded-full bg-amber-400/20 px-2.5 py-0.5 text-[11px] font-bold text-amber-300">
-                      #{idx + 1} Scheduled
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                        item.status === "partial"
+                          ? "bg-orange-400/20 text-orange-300"
+                          : item.status === "failed"
+                          ? "bg-rose-500/20 text-rose-300"
+                          : "bg-amber-400/20 text-amber-300"
+                      }`}
+                    >
+                      {item.status === "partial"
+                        ? "Partial Publish"
+                        : item.status === "failed"
+                        ? "Publish Failed"
+                        : `#${idx + 1} Scheduled`}
                     </span>
                     <span className="rounded-full border border-emerald-400/30 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">
                       {item.scheduledFor || "Next 7:30 AM / 6:30 PM IST"}
                     </span>
+                    {item.platforms && (
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {(["youtube", "instagram", "facebook"] as const).map((p) => {
+                          const st = item.platforms?.[p]?.status || "pending";
+                          const short = p === "youtube" ? "YT" : p === "instagram" ? "IG" : "FB";
+                          const cls =
+                            st === "published"
+                              ? "border-emerald-400/40 bg-emerald-500/20 text-emerald-300"
+                              : st === "failed"
+                              ? "border-rose-400/40 bg-rose-500/20 text-rose-300"
+                              : "border-white/15 bg-white/5 text-slate-300";
+                          const mark = st === "published" ? "✓" : st === "failed" ? "✗" : "•";
+                          return (
+                            <span
+                              key={p}
+                              title={item.platforms?.[p]?.error || st}
+                              className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${cls}`}
+                            >
+                              {short} {mark}
+                            </span>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
                   <p className="mt-1.5 truncate text-sm font-bold text-white">{item.title}</p>
                   <p className="text-[11px] text-slate-400">
@@ -493,10 +531,13 @@ export default function DashboardPage() {
                   )}
                   <button
                     disabled={queueBusy === item.videoName}
-                    onClick={() => publishScheduledNow(item)}
+                    onClick={() => {
+                      const missing = getMissingPlatforms(item);
+                      publishScheduledNow(item, item.status === "partial" || item.status === "failed" ? missing : undefined);
+                    }}
                     className="rounded-xl bg-amber-400 px-3 py-1.5 text-xs font-bold text-black transition hover:bg-amber-300 disabled:opacity-50"
                   >
-                    Publish Now
+                    {item.status === "partial" || item.status === "failed" ? "Retry Missing" : "Publish Now"}
                   </button>
                   <button
                     disabled={queueBusy === item.videoName}

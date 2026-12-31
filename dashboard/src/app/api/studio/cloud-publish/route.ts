@@ -10,7 +10,12 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const { videoName, title } = (await req.json()) as { videoName: string; title?: string };
+    const { videoName, title, platforms, forcePlatforms } = (await req.json()) as {
+      videoName: string;
+      title?: string;
+      platforms?: string;
+      forcePlatforms?: boolean;
+    };
     if (!videoName) {
       return NextResponse.json({ ok: false, error: "Missing videoName" }, { status: 400 });
     }
@@ -29,7 +34,9 @@ export async function POST(req: NextRequest) {
           ref: "main",
           inputs: {
             video_name: videoName,
-            title: title || videoName.replace(/\.mp4$/i, ""),
+            title: title || "",
+            platforms: platforms || "all",
+            force_platforms: forcePlatforms ? "true" : "false",
           },
         }),
       }
@@ -43,7 +50,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    return NextResponse.json({ ok: true, videoName });
+    return NextResponse.json({ ok: true, videoName, platforms: platforms || "all" });
   } catch (err: unknown) {
     return NextResponse.json(
       { ok: false, error: err instanceof Error ? err.message : String(err) },

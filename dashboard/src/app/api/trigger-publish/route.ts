@@ -1,56 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
-import fs from "node:fs";
-import path from "node:path";
 import { SESSION_COOKIE_NAME, verifySessionToken } from "@/lib/auth";
+import {
+  compareQueueItemsChronologically,
+  isDueNow,
+  type ScheduledQueueItem,
+} from "@/lib/queue";
 
 export const dynamic = "force-dynamic";
-
-function getStoryTitles(storyRelPath: string): string[] {
-  const fileName = path.basename(storyRelPath);
-  const candidates = [
-    path.resolve(process.cwd(), "..", "stories", fileName),
-    path.resolve(process.cwd(), "stories", fileName),
-  ];
-  const full = candidates.find((p) => fs.existsSync(p));
-  if (!full) return [fileName];
-  try {
-    const raw = JSON.parse(fs.readFileSync(full, "utf-8"));
-    return [raw.seo?.youtubeTitle, raw.title].filter(Boolean);
-  } catch {
-    return [fileName];
-  }
-}
-
-async function isAlreadyOnYouTube(titles: string[]): Promise<boolean> {
-  const apiKey = process.env.YOUTUBE_API_KEY?.trim();
-  const channelId = process.env.YOUTUBE_CHANNEL_ID?.trim();
-  if (!apiKey || !channelId || titles.length === 0) return false;
-
-  try {
-    const q = channelId.startsWith("@")
-      ? `forHandle=${encodeURIComponent(channelId)}`
-      : `id=${encodeURIComponent(channelId)}`;
-    const chRes = await fetch(
-      `https://www.googleapis.com/youtube/v3/channels?part=contentDetails&${q}&key=${encodeURIComponent(apiKey)}`,
-      { cache: "no-store" }
-    );
-    const chJson = await chRes.json();
-    const uploadsId = chJson.items?.[0]?.contentDetails?.relatedPlaylists?.uploads;
-    if (!uploadsId) return false;
-
-    const plRes = await fetch(
-      `https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&playlistId=${encodeURIComponent(uploadsId)}&maxResults=25&key=${encodeURIComponent(apiKey)}`,
-      { cache: "no-store" }
-    );
-    const plJson = await plRes.json();
-    return (plJson.items || []).some((item: { snippet?: { title?: string } }) => {
-      const ytTitle = item.snippet?.title || "";
-      return titles.some((t) => ytTitle.includes(t.replace(/[|•#]/g, " ").trim().slice(0, 16)));
-    });
-  } catch {
-    return false;
-  }
-}
 
 async function handleTrigger(req: NextRequest) {
   const githubPat = process.env.GITHUB_PAT?.trim();
@@ -83,23 +39,26 @@ async function handleTrigger(req: NextRequest) {
     );
   }
 
-  let story = req.nextUrl.searchParams.get("story") || "stories/vikram_betal_part2.json";
-  let target = req.nextUrl.searchParams.get("target") || "youtube";
+  let mode: "scheduled" | "force" =
+    req.nextUrl.searchParams.get("mode") === "force" ? "force" : "scheduled";
+  let videoName = req.nextUrl.searchParams.get("video_name") || "";
+  let platforms = req.nextUrl.searchParams.get("platforms") || "all";
 
   if (req.method === "POST") {
     try {
       const body = await req.json();
-      if (body?.story) story = body.story;
-      if (body?.target) target = body.target;
+      if (body?.mode === "force") mode = "force";
+      if (body?.video_name) videoName = String(body.video_name);
+      if (body?.platforms) platforms = String(body.platforms);
     } catch {
       // Allow empty POST
     }
   }
 
-  // Queue-first check: if there is an approved/scheduled video in config/cloud_queue.json,
-  // dispatch publish_video.yml immediately without letting the fallback story duplicate-check block it.
-  let hasApprovedQueueItem = false;
-  try {
+  // Strictly gate scheduled triggers against config/cloud_queue.json using parsed IST timestamps.
+  // NEVER fall back to an old hardcoded story JSON when nothing is due.
+  let selectedVideo: string | null = videoName || null;
+  if (!selectedVideo) {
     const qRes = await fetch(`https://api.github.com/repos/${repo}/contents/config/cloud_queue.json`, {
       headers: {
         Authorization: `Bearer ${githubPat}`,
@@ -108,26 +67,34 @@ async function handleTrigger(req: NextRequest) {
       },
       cache: "no-store",
     });
-    if (qRes.ok) {
-      const qJson = await qRes.json();
-      const decoded = Buffer.from(qJson.content || "", "base64").toString("utf-8");
-      const parsed = JSON.parse(decoded) as { items?: Record<string, { status?: string }> };
-      hasApprovedQueueItem = Object.values(parsed.items || {}).some((it) => it.status === "approved");
-    }
-  } catch {
-    // Fallback to normal story check if queue read fails
-  }
-
-  // Prevent duplicate YouTube uploads only when falling back to a story JSON (no queued MP4)
-  if (!hasApprovedQueueItem && target === "youtube") {
-    const titles = getStoryTitles(story);
-    const exists = await isAlreadyOnYouTube(titles);
-    if (exists) {
+    if (!qRes.ok) {
       return NextResponse.json(
-        { ok: false, skipped: true, error: `"${titles[0]}" પહેલેથી YouTube પર Public છે — ફરી upload નહીં થાય.` },
-        { status: 409 }
+        { ok: false, error: `Failed to read cloud_queue.json (${qRes.status})` },
+        { status: 502 }
       );
     }
+    const qJson = await qRes.json();
+    const decoded = Buffer.from(qJson.content || "", "base64").toString("utf-8");
+    const parsed = JSON.parse(decoded) as { items?: Record<string, ScheduledQueueItem> };
+    const allItems = Object.values(parsed.items || {});
+    const eligible =
+      mode === "force"
+        ? allItems.filter((it) => it.status === "approved").sort(compareQueueItemsChronologically)
+        : allItems.filter((it) => isDueNow(it)).sort(compareQueueItemsChronologically);
+
+    if (eligible.length === 0) {
+      return NextResponse.json({
+        ok: true,
+        skipped: true,
+        reason: "No approved video is due right now.",
+        checkedAt: new Date().toISOString(),
+        upcoming: allItems
+          .filter((it) => it.status === "approved")
+          .sort(compareQueueItemsChronologically)
+          .map((it) => ({ videoName: it.videoName, scheduledFor: it.scheduledFor })),
+      });
+    }
+    selectedVideo = eligible[0].videoName;
   }
 
   const ghRes = await fetch(
@@ -140,7 +107,14 @@ async function handleTrigger(req: NextRequest) {
         "X-GitHub-Api-Version": "2022-11-28",
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ ref: "main", inputs: { story, target } }),
+      body: JSON.stringify({
+        ref: "main",
+        inputs: {
+          mode,
+          video_name: selectedVideo,
+          platforms,
+        },
+      }),
     }
   );
 
@@ -156,8 +130,9 @@ async function handleTrigger(req: NextRequest) {
     ok: true,
     triggeredAt: new Date().toISOString(),
     repo,
-    story,
-    target,
+    mode,
+    videoName: selectedVideo,
+    platforms,
   });
 }
 
