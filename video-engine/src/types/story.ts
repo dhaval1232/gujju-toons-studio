@@ -133,6 +133,8 @@ export interface SceneSpec {
   audioWav?: string;
   captionBlocks?: CaptionBlock[];
   lipSync?: number[];
+  goluLipSync?: number[];
+  cloudLipSync?: number[];
 }
 
 export interface SubtitleConfig {

@@ -81,10 +81,13 @@ export const GujjuToonsOutro: React.FC<GujjuToonsOutroProps> = ({
         />
       </div>
 
-      {/* Action Buttons: Like • Share • Follow */}
+      {/* Action Buttons: Like • Share • Follow • Subscribe */}
       <div
         style={{
           display: "flex",
+          flexWrap: "wrap",
+          justifyContent: "center",
+          maxWidth: 780,
           gap: 20,
           marginTop: 28,
           zIndex: 10,
@@ -95,6 +98,7 @@ export const GujjuToonsOutro: React.FC<GujjuToonsOutroProps> = ({
         {[
           { label: "❤️ Like", bg: "#c62828" },
           { label: "↗ Share", bg: "#ef6c00" },
+          { label: "➕ Follow", bg: "#6a1b9a" },
           { label: "🔔 Subscribe", bg: "#2e7d32" },
         ].map((item, idx) => {
           const bounce = 1 + 0.05 * Math.sin(frame * 0.16 + idx * 1.4);

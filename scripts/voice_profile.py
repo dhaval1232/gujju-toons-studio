@@ -5,7 +5,7 @@ from pathlib import Path
 import edge_tts
 
 SIGNATURE_VOICE = "gu-IN-NiranjanNeural"
-SIGNATURE_RATE = "+24%"
+SIGNATURE_RATE = "+28%"
 INTER_LINE_PAUSE_SEC = 0.12
 
 # Trim awkward internal TTS pauses, smooth robotic high-freq hiss (lowpass 11k),

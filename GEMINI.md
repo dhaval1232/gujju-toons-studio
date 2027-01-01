@@ -45,3 +45,18 @@ For the full step-by-step production workflow, activate the **`gujju-toons-produ
 - **Per-Platform Idempotency & Safe Workflows:** Always run publishes through `scripts/publish_queue_item.py` with `concurrency: gujju-toons-publish`, passing workflow inputs via `env:` vars (never raw `${{ inputs.* }}` inside bash strings). Preserve `platforms` on re-approve. Mark overall queue `status: "published"` **ONLY** when YouTube, Instagram, AND Facebook all succeed. On partial failure, mark `"partial"`, save queue state, exit non-zero, and retry **only missing platforms** (`Retry Missing` button or `platforms=instagram,facebook`). Keep Google OAuth consent screen **"In production"** and Meta tokens as never-expiring `PAGE` tokens.
 
 For the full scheduling & publishing workflow, activate the **`gujju-toons-scheduling`** skill in `.agents/skills/gujju-toons-scheduling/SKILL.md`.
+
+## 6. Local Blender & MCP Environment (Already Installed & Enabled)
+- **Blender Version:** **`Blender 5.3.1`** installed at `/Applications/Blender.app/Contents/MacOS/Blender` on **Apple M4 (10-core Metal GPU)**.
+- **Blender Lab MCP Add-on:** Official **Blender Lab MCP v1.0.3** extension is **installed and enabled** with Auto Start (`localhost:9876`, `/Users/nb/Library/Application Support/Blender/5.3/extensions/lab_blender_org/mcp/`).
+- **MCP Rules:** Never call `bpy.ops.wm.read_factory_settings()` in the live connected MCP session (it unloads the MCP add-on); remove objects/datablocks cleanly instead. For headless batch rendering (e.g. Cycles Metal GPU animations), `/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P <script.py> -- ...` requires Metal GPU access outside the sandbox.
+- **Audio Key Rule (Avoid Silent Videos!):** `engine.voice_and_subtitles.build_story_voiceovers()` emits **`audioWav`** (NOT `voiceWav`). Always verify `voice_full.wav` and the final MP4 with `ffmpeg -af volumedetect` (confirm `mean_volume` is around `-18 dB` to `-20 dB`, never `-91 dB` silence) before handing off or scheduling.
+
+## 7. Default Multi-Agentic Production Mode (Always On)
+- For any new end-to-end video creation request in this repository, **default to the multi-agent pipeline** defined in `.agents/skills/gujju-toons-agentic/SKILL.md` (either via `run_workflow` using `scripts/agentic_pipeline_workflow.py` or specialized sub-agents):
+  1. **Story & Fact Researcher** (`.agents/skills/gujju-toons-story/SKILL.md`)
+  2. **Audio & Subtitle Engineer** (`.agents/skills/gujju-toons-audio/SKILL.md`) — runs in parallel with Visuals once `stories/<id>.json` is ready
+  3. **Visual & Scene Builder** (`.agents/skills/gujju-toons-visual/SKILL.md`) — runs in parallel with Audio
+  4. **Render & QA Verifier** (`.agents/skills/gujju-toons-qa/SKILL.md`) — mandatory `ffprobe`, `volumedetect`, and frame/outro/thumbnail inspection before finishing
+  5. **Queue Scheduler** (`.agents/skills/gujju-toons-scheduling/SKILL.md`) — only when scheduling/dashboard upload is requested
+- For small single-step fixes (e.g., tweaking a subtitle or re-scheduling an existing MP4), run only the relevant specialist skill directly.

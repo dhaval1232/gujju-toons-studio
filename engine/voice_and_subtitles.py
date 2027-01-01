@@ -2,7 +2,7 @@
 
 Supports:
 - Dynamic Edge TTS Gujarati voice listing (gu-IN-NiranjanNeural, gu-IN-DhwaniNeural)
-- WordBoundary event capture + syllable-weighted alignment / faster-whisper fallback
+- WordBoundary event capture + syllable-weighted alignment fallback
 - Custom uploaded voiceover audio support
 - Per-scene WAV caching, silence trimming, warmth EQ, and -14 LUFS loudnorm
 - Frame-accurate lip-sync energy envelope for character mouth animation
@@ -18,21 +18,21 @@ import re
 import subprocess
 import wave
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional
 
 import edge_tts
 
 DEFAULT_VOICE = "gu-IN-NiranjanNeural"
-DEFAULT_RATE = "+22%"
+DEFAULT_RATE = "+28%"
 
 VOICE_STYLE_PRESETS: Dict[str, Dict[str, str]] = {
-    "storyteller": {"voiceId": "gu-IN-NiranjanNeural", "rate": "+22%", "pitch": "+0Hz"},
-    "devotional": {"voiceId": "gu-IN-NiranjanNeural", "rate": "+16%", "pitch": "-2Hz"},
-    "emotional": {"voiceId": "gu-IN-NiranjanNeural", "rate": "+14%", "pitch": "-3Hz"},
-    "suspense": {"voiceId": "gu-IN-NiranjanNeural", "rate": "+18%", "pitch": "-4Hz"},
-    "kids": {"voiceId": "gu-IN-DhwaniNeural", "rate": "+18%", "pitch": "+3Hz"},
-    "male": {"voiceId": "gu-IN-NiranjanNeural", "rate": "+22%", "pitch": "+0Hz"},
-    "female": {"voiceId": "gu-IN-DhwaniNeural", "rate": "+16%", "pitch": "+0Hz"},
+    "storyteller": {"voiceId": "gu-IN-NiranjanNeural", "rate": "+28%", "pitch": "+0Hz"},
+    "devotional": {"voiceId": "gu-IN-NiranjanNeural", "rate": "+20%", "pitch": "-2Hz"},
+    "emotional": {"voiceId": "gu-IN-NiranjanNeural", "rate": "+18%", "pitch": "-3Hz"},
+    "suspense": {"voiceId": "gu-IN-NiranjanNeural", "rate": "+24%", "pitch": "-4Hz"},
+    "kids": {"voiceId": "gu-IN-DhwaniNeural", "rate": "+22%", "pitch": "+3Hz"},
+    "male": {"voiceId": "gu-IN-NiranjanNeural", "rate": "+28%", "pitch": "+0Hz"},
+    "female": {"voiceId": "gu-IN-DhwaniNeural", "rate": "+22%", "pitch": "+0Hz"},
 }
 
 
@@ -222,7 +222,6 @@ async def synthesize_scene_audio(
     duration = get_wav_duration(final_wav)
     # Edge TTS Gujarati sometimes emits empty WordBoundary; use aligned fallback matched to final duration
     if len(boundaries) >= max(2, len(text.split()) // 2):
-        # Scale boundary times slightly to fit trimmed/padded WAV duration cleanly
         max_b = max(b["end"] for b in boundaries) or duration
         scale = min(1.0, (duration - 0.15) / max_b) if max_b > duration else 1.0
         words = [

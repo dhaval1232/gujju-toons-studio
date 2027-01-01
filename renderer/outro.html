@@ -67,7 +67,7 @@
       ctx.shadowColor = bgColor;
       ctx.shadowBlur = 22;
       ctx.beginPath();
-      ctx.roundRect(-130, -44, 260, 88, 44);
+      ctx.roundRect(-150, -44, 300, 88, 44);
       ctx.fill();
       ctx.shadowBlur = 0;
 
@@ -120,18 +120,6 @@
         drawStar(sx, sy, s.r, t + s.phase, a);
       }
 
-      // Top Header: વિડિઓ ગમ્યો? ❤️
-      const hAlpha = Math.min(1, t / 0.5);
-      ctx.save();
-      ctx.globalAlpha = hAlpha;
-      ctx.textAlign = 'center';
-      ctx.font = 'bold 66px "Kohinoor Gujarati", "Noto Sans Gujarati", sans-serif';
-      ctx.fillStyle = '#ffd54f';
-      ctx.shadowColor = 'rgba(255, 190, 50, 0.5)';
-      ctx.shadowBlur = 20;
-      ctx.fillText('વિડિઓ ગમ્યો? ❤️', W / 2, 310);
-      ctx.restore();
-
       // Center Logo with bounce-in & final zoom + sparkle burst
       const enterSc = Math.min(1, t / 0.65);
       const easeEnter = 1 - Math.pow(1 - enterSc, 3);
@@ -159,30 +147,31 @@
         }
       }
 
-      // Animated Like • Share • Follow buttons
-      drawPill(230, 1340, '❤️ Like', '#e53935', (t - 1.0) / 0.45, t, 0);
-      drawPill(540, 1340, '↗️ Share', '#1e88e5', (t - 1.8) / 0.45, t, 1);
-      drawPill(850, 1340, '🔔 Follow', '#fb8c00', (t - 2.6) / 0.45, t, 2);
+      // Animated Like • Share • Follow • Subscribe buttons (2x2 clean grid)
+      drawPill(355, 1295, '❤️ Like', '#e53935', (t - 0.8) / 0.45, t, 0);
+      drawPill(725, 1295, '↗️ Share', '#1e88e5', (t - 1.4) / 0.45, t, 1);
+      drawPill(355, 1410, '➕ Follow', '#8e24aa', (t - 2.0) / 0.45, t, 2);
+      drawPill(725, 1410, '🔔 Subscribe', '#fb8c00', (t - 2.6) / 0.45, t, 3);
 
-      // Sub-label: Like • Share • Follow & @GujjuToons
+      // Sub-label: Like • Share • Follow • Subscribe & @GujjuToons
       ctx.save();
       ctx.textAlign = 'center';
-      ctx.font = 'bold 34px "SF Pro Display", sans-serif';
+      ctx.font = 'bold 32px "SF Pro Display", sans-serif';
       ctx.fillStyle = '#e0d7f5';
-      ctx.fillText('Like  •  Share  •  Follow', W / 2, 1465);
+      ctx.fillText('Like  •  Share  •  Follow  •  Subscribe', W / 2, 1515);
 
       ctx.fillStyle = 'rgba(255, 213, 79, 0.16)';
       ctx.strokeStyle = '#ffd54f';
       ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.roundRect(W / 2 - 210, 1525, 420, 82, 41);
+      ctx.roundRect(W / 2 - 210, 1565, 420, 82, 41);
       ctx.fill();
       ctx.stroke();
 
       ctx.fillStyle = '#ffd54f';
       ctx.font = 'bold 42px "SF Pro Display", sans-serif';
       ctx.textBaseline = 'middle';
-      ctx.fillText('@GujjuToons', W / 2, 1566);
+      ctx.fillText('@GujjuToons', W / 2, 1606);
       ctx.restore();
 
       // Fade in / out

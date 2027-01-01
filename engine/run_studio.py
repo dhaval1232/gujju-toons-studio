@@ -35,7 +35,7 @@ async def run_pipeline(
     duration: int = 60,
     aspect_ratio: str = "9:16",
     voice_id: str = "gu-IN-NiranjanNeural",
-    rate: str = "+22%",
+    rate: str = "+28%",
     out_mp4: Optional[Path] = None,
     audio_only: bool = False,
     scene_id: Optional[str] = None,
@@ -106,7 +106,7 @@ def main() -> None:
     parser.add_argument("--duration", type=int, default=60, help="Target duration in seconds")
     parser.add_argument("--aspect-ratio", default="9:16", choices=["9:16", "16:9", "1:1"])
     parser.add_argument("--voice", default="gu-IN-NiranjanNeural")
-    parser.add_argument("--speed", default="+22%")
+    parser.add_argument("--speed", default="+28%")
     parser.add_argument("--out", type=Path, help="Output MP4 path")
     parser.add_argument("--audio-only", action="store_true", help="Only generate story JSON + audio mix")
     parser.add_argument("--scene-id", default=None, help="Render only a single scene ID")
